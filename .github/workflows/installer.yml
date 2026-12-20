@@ -32,7 +32,7 @@ jobs:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
-          key: arduino-esp32-${{ env.ESP32_CORE }}-v1
+          key: arduino-esp32-${{ env.ESP32_CORE }}-gfx1.7.0-sensor0.5.2-xpow0.3.3
 
       - name: Install the ESP32 core and libraries
         run: |
@@ -41,7 +41,8 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install "esp32:esp32@${ESP32_CORE}"
           arduino-cli lib update-index
-          arduino-cli lib install "GFX Library for Arduino" "SensorLib" "XPowersLib"
+          # Pinned to the versions the first build here was made with; raise them on purpose
+          arduino-cli lib install "GFX Library for Arduino@1.7.0" "SensorLib@0.5.2" "XPowersLib@0.3.3"
           # The 2.06 watch's touch chip needs Waveshare's Arduino_DriveBus, which is
           # not in the Library Manager: take it from Waveshare's own example package.
           if [ ! -d ~/Arduino/libraries/Arduino_DriveBus ]; then
