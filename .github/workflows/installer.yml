@@ -1,0 +1,84 @@
+# Builds the firmware for both boards on GitHub's own machines and publishes the
+# web installer (web/index.html) to GitHub Pages, at
+#   https://<owner>.github.io/<repo>/web/
+# Runs on every push to main, and by hand from the Actions tab (Run workflow).
+# Nothing is committed back: the binaries the installer serves are the ones built
+# here, from the code in this push, so the installer never ships stale firmware.
+name: Build firmware and publish installer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+env:
+  ESP32_CORE: "3.3.13"   # the Arduino-ESP32 core; change it here and nowhere else
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache the ESP32 core and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-esp32-${{ env.ESP32_CORE }}-v1
+
+      - name: Install the ESP32 core and libraries
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@${ESP32_CORE}"
+          arduino-cli lib update-index
+          arduino-cli lib install "GFX Library for Arduino" "SensorLib" "XPowersLib"
+          # The 2.06 watch's touch chip needs Waveshare's Arduino_DriveBus, which is
+          # not in the Library Manager: take it from Waveshare's own example package.
+          if [ ! -d ~/Arduino/libraries/Arduino_DriveBus ]; then
+            git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06 /tmp/ws206
+            git -C /tmp/ws206 sparse-checkout set examples/arduino/libraries/Arduino_DriveBus
+            mkdir -p ~/Arduino/libraries
+            cp -r /tmp/ws206/examples/arduino/libraries/Arduino_DriveBus ~/Arduino/libraries/
+          fi
+          arduino-cli core list
+          arduino-cli lib list
+
+      - name: Build the 1.75 round ball
+        run: CHECK_LATER=1 bash tools/build_web.sh
+
+      - name: Build the 2.06 watch
+        run: CHECK_LATER=1 BOARD=206 bash tools/build_web.sh
+
+      - name: Check the installer cannot erase a save
+        run: python3 tools/check_installer.py
+
+      - name: Show what will be published
+        run: |
+          grep '"version"' web/manifest.json web/manifest-206.json
+          ls -la web/firmware web/firmware/206
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
