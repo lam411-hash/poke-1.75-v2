@@ -17,7 +17,7 @@ concurrency:
   group: pages
   cancel-in-progress: true
 env:
-  ESP32_CORE: "3.3.13"   # the Arduino-ESP32 core; change it here and nowhere else
+  ESP32_CORE: "3.3.10"   # the core the working funpack.89 was built with (read from its binary); change it here only
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,7 +32,7 @@ jobs:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
-          key: arduino-esp32-${{ env.ESP32_CORE }}-gfx1.7.0-sensor0.5.2-xpow0.3.3
+          key: arduino-esp32-${{ env.ESP32_CORE }}-gfx1.7.0-sensor0.4.1-xpow0.3.3
 
       - name: Install the ESP32 core and libraries
         run: |
@@ -41,8 +41,11 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install "esp32:esp32@${ESP32_CORE}"
           arduino-cli lib update-index
-          # Pinned to the versions the first build here was made with; raise them on purpose
-          arduino-cli lib install "GFX Library for Arduino@1.7.0" "SensorLib@0.5.2" "XPowersLib@0.3.3"
+          # Pinned. SensorLib MUST stay below 0.5: 0.5.x rewrote the drivers behind the
+          # headers this sketch includes, and a build with 0.5.2 left the 1.75 board dark
+          # and restarting (funpack.90's first install). The working funpack.89 binary
+          # carries no 0.5-only code. Raise any of these only with a board to test on.
+          arduino-cli lib install "GFX Library for Arduino@1.7.0" "SensorLib@0.4.1" "XPowersLib@0.3.3"
           # The 2.06 watch's touch chip needs Waveshare's Arduino_DriveBus, which is
           # not in the Library Manager: take it from Waveshare's own example package.
           if [ ! -d ~/Arduino/libraries/Arduino_DriveBus ]; then
