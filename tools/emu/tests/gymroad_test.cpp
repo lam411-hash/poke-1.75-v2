@@ -32,7 +32,7 @@ int main(){
   // --- phase 36: more steps, rising along the ladder; the road stops at its leader
   {
     Pet p; fresh(p);
-    ck(Pet::gymStepsNeed(0) == 10000 && Pet::gymStepsNeed(7) == 24000 && Pet::gymStepsNeed(12) == 34000, "Brock 10 000, Giovanni 24 000, the Champion 34 000");
+    ck(Pet::gymStepsBase(0) == 10000 && Pet::gymStepsBase(7) == 24000 && Pet::gymStepsBase(12) == 34000, "Brock 10 000, Giovanni 24 000, the Champion 34 000");
     ck(p.gymChallengeRegion() == 0 && p.gymChallengeIdx() == 0, "the first challenge: Kanto's first leader");
     ck(!p.gymChallengeReady(), "not before walking");
     p.addSteps(9999);
@@ -108,7 +108,7 @@ int main(){
     nvs().erase("gymV");                         // phase 34's save: 1000 given away for free
     Pet r; r.begin();
     ck(r.gymChallengeIdx() == 3 && r.gymSteps == 0 && !r.gymChallengeReady(), "an old save starts the road at 0: Erika is not free");
-    r.addSteps(Pet::gymStepsNeed(3));
+    r.addSteps(Pet::gymStepsBase(3));
     ck(r.gymChallengeReady(), "and her real steps bring her");
   }
 

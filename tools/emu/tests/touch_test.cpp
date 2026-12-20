@@ -1155,7 +1155,7 @@ int main(int argc, char **argv) {
       click(20, 233);
       printf("PASS: steps panel: from the gym dial and the step plate, closed by a tap outside\n");
     }
-    pet.addSteps(Pet::gymStepsNeed(0));
+    pet.addSteps(pet.gymStepsNeed(0));
     pump(4);
     if (!gymButtonHit(424, 233)) { printf("FAIL: 1000 steps did not bring the gym button\n"); return 1; }
     click(424, 233);

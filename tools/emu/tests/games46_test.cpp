@@ -355,7 +355,7 @@ static void gameTests() {
   pet.secretRun = 0;
 
   // the About page: five taps on the version
-  clockOpen = true; settingsPage = 9;   /* SET_ABOUT */
+  clockOpen = true; settingsPage = 10;  /* SET_ABOUT, after SET_WALK */
   for (int i = 0; i < 4; i++) clockTap(233, 256);
   ck(pet.secretRun == 0, "four taps on the version do nothing");
   clockTap(233, 256);
@@ -363,6 +363,24 @@ static void gameTests() {
   pet.secretRun = 0; aboutSecretUntil = 0;
   clockTap(233, 256); pumpMs(10);
   ck(pet.secretRun == 0, "a lone tap is nothing");
+  clockOpen = false;
+
+  // Settings > Walking: each row cycles its own setting, and only its own (rows at 112 + 42i, 38 high)
+  pet.gymPreset = pet.grassPreset = STEPS_NORMAL; pet.gymWeekOn = true;
+  clockOpen = true; settingsPage = 9;   /* SET_WALK */
+  clockTap(233, 112 + 19);
+  ck(pet.gymPreset == STEPS_HALF && pet.grassPreset == STEPS_NORMAL && pet.gymWeekOn, "the first row: gym steps to Half, nothing else");
+  for (int i = 0; i < 3; i++) clockTap(233, 112 + 19);
+  ck(pet.gymPreset == STEPS_NORMAL, "four taps go all the way round to Normal");
+  clockTap(233, 154 + 19);
+  ck(!pet.gymWeekOn && pet.gymPreset == STEPS_NORMAL, "the second row: the week off");
+  clockTap(233, 196 + 19);
+  clockTap(233, 196 + 19);
+  clockTap(233, 196 + 19);
+  ck(pet.grassPreset == STEPS_NONE && pet.wildAvailable(), "the third row: tall grass to None, and it is open");
+  clockTap(233, 300);
+  ck(pet.grassPreset == STEPS_NONE && !pet.gymWeekOn, "a tap on the hints changes nothing");
+  pet.gymPreset = pet.grassPreset = STEPS_NORMAL; pet.gymWeekOn = true;
   clockOpen = false;
 
   // Merge on the sketch

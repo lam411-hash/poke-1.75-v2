@@ -107,6 +107,7 @@ int main(){
   {
     Pet p; fresh(p, 20000);
     p.missionDone = 0xBF; p.coinDay = 20000;
+    p.findDay = 20000; p.findsToday = FINDS_PER_DAY;   // the walk's own finds out of the way (walking_test has them)
     p.addSteps(999);
     ck(p.coins == 0, "999 steps: nothing yet");
     p.addSteps(1);

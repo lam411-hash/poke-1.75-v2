@@ -834,15 +834,63 @@ void Pet::addSteps(uint32_t n) {
   noteMission(MIS_STEPS_BIG, 0);
   if (stepsToday() >= QUEST_WALK_STEPS) questNote(QK_STEPS);
   claimStepGoals();
-  uint32_t bank = (uint32_t)wildStepBank + n;   // and the tall grass
-  while (bank >= WILD_STEPS) {
-    bank -= WILD_STEPS;
-    if (wildCharges < WILD_CHARGES_MAX) { wildCharges++; wildEarned = true; pendingSave = true; }
+  const uint16_t per = wildStepsPer();         // and the tall grass, as far as Settings says
+  if (per) {
+    uint32_t bank = (uint32_t)wildStepBank + n;
+    while (bank >= per) {
+      bank -= per;
+      if (wildCharges < WILD_CHARGES_MAX) { wildCharges++; wildEarned = true; pendingSave = true; }
+    }
+    wildStepBank = (uint16_t)bank;
+  } else {
+    wildStepBank = 0;                           // no steps needed: nothing to bank
   }
-  wildStepBank = (uint16_t)bank;
+  if (d > findDay || !findDay) { findDay = d; findsToday = 0; pendingSave = true; }   // like stepDay: never a step back
+  uint32_t fb = (uint32_t)findStepBank + n;     // and things found on the way
+  while (fb >= FIND_STEPS) {
+    fb -= FIND_STEPS;
+    if (findsToday >= FINDS_PER_DAY) continue;   // the day's finds are done; the walk still counts tomorrow's
+    findsToday++;
+    walkFind((uint8_t)random(100), (uint8_t)random(256));
+  }
+  findStepBank = (uint16_t)fb;
+}
+
+uint8_t Pet::findKindForRoll(uint8_t roll) {
+  roll %= 100;
+  if (roll < 25) return FIND_COINS;
+  if (roll < 55) return FIND_FOOD;
+  if (roll < 75) return FIND_BALL;
+  if (roll < 83) return FIND_GREAT;
+  if (roll < 92) return FIND_SOAP;
+  return FIND_SEED;
+}
+
+void Pet::walkFind(uint8_t roll, uint8_t sub) {
+  uint8_t k = findKindForRoll(roll), what = 0;
+  switch (k) {
+    case FIND_FOOD:
+      what = (uint8_t)(sub % FOOD_SHOP_COUNT);  // only what the shop sells; kitchen dishes stay cooked
+      if (foodCount[what] < FOOD_STACK_MAX) foodCount[what]++; else k = FIND_COINS;
+      break;
+    case FIND_BALL:  if (wildBalls[0] < BALL_STACK_MAX) wildBalls[0]++; else k = FIND_COINS; break;
+    case FIND_GREAT: if (wildBalls[1] < BALL_STACK_MAX) wildBalls[1]++; else k = FIND_COINS; break;
+    case FIND_SOAP:  if (soapCount < FOOD_STACK_MAX) soapCount++; else k = FIND_COINS; break;
+    case FIND_SEED:  if (seedCount < FOOD_STACK_MAX) seedCount++; else k = FIND_COINS; break;
+    default: break;
+  }
+  if (k == FIND_COINS) {
+    what = (uint8_t)(3 + sub % 8);              // 3..10 coins, outside the daily cap like the step coins
+    earnCoins(what, false);
+  }
+  findKind = k;
+  findWhat = what;
+  if (findNew < 255) findNew++;
+  pendingSave = true;                           // the item and the day's count are written together
 }
 
 bool Pet::wildSpend() {
+  if (wildUnlimited()) return true;             // Settings > Walking: the grass needs no steps
   if (wildFreeLeft()) wildFreeDay = today() + 1;
   else if (wildCharges) wildCharges--;
   else return false;
@@ -931,6 +979,7 @@ void Pet::saveSteps() {
   prefs.putUChar("stpc", stepGoalsDone);
   prefs.putUChar("wchg", wildCharges);
   prefs.putUShort("wstp", wildStepBank);
+  prefs.putUShort("fndB", findStepBank);
 }
 
 uint32_t Pet::walkPrizeAt(uint8_t i) {
@@ -3779,6 +3828,12 @@ void Pet::save() {
   prefs.putUInt("mgu", megaUntil);
   prefs.putBytes("mgx", megaSeen, sizeof(megaSeen));
   prefs.putUChar("cpc", carePace);
+  prefs.putUChar("gymP", gymPreset);
+  prefs.putUChar("wldP", grassPreset);
+  prefs.putBool("gymWk", gymWeekOn);
+  prefs.putUShort("fndB", findStepBank);
+  prefs.putUInt("fndD", findDay);
+  prefs.putUChar("fndN", findsToday);
   prefs.putUChar("pgam", parentGames);
   prefs.putUChar("gmtd", gamesToday);
   prefs.putUChar("advR", advRoute);
@@ -4089,6 +4144,17 @@ void Pet::load() {
   if (dozeStart != 0 && (dozeStart < 21 || dozeStart > 23)) dozeStart = 21;
   carePace = prefs.getUChar("cpc", CARE_PACE_DEFAULT);
   if (carePace > 2) carePace = CARE_PACE_DEFAULT;
+  // Settings > Walking: absent in an older save or backup, so it plays as it always did
+  gymPreset = prefs.getUChar("gymP", STEPS_NORMAL);
+  if (gymPreset >= STEP_PRESETS) gymPreset = STEPS_NORMAL;
+  grassPreset = prefs.getUChar("wldP", STEPS_NORMAL);
+  if (grassPreset >= STEP_PRESETS) grassPreset = STEPS_NORMAL;
+  gymWeekOn = prefs.getBool("gymWk", true);
+  findStepBank = prefs.getUShort("fndB", 0);
+  if (findStepBank >= FIND_STEPS) findStepBank = 0;
+  findDay = prefs.getUInt("fndD", 0);
+  findsToday = prefs.getUChar("fndN", 0);
+  if (findsToday > FINDS_PER_DAY) findsToday = FINDS_PER_DAY;
   parentGames = prefs.getUChar("pgam", 0);
   gamesToday = prefs.getUChar("gmtd", 0);
   advRoute = prefs.getUChar("advR", 0) % ROUTE_COUNT;

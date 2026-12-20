@@ -64,7 +64,11 @@ const SaveField SAVE_FIELDS[] = {
   { "tthd", SK_U32 },   { "tthn", SK_U8 },    { "stdd", SK_U32 },   { "stdn", SK_U8 },
   { "qzhi", SK_U8 },    { "pbed", SK_U8 },    { "pgam", SK_U8 },    { "gmtd", SK_U8 },
   // adventures, fishing, alarm, chores, piggy bank, diary
-  { "advR", SK_U8 },    { "advN", SK_U8 },    { "advS", SK_U32 },   { "gymS", SK_U16 },   { "gymV", SK_U8 },    { "gymW", SK_U32 },   { "fshd", SK_U32 },
+  { "advR", SK_U8 },    { "advN", SK_U8 },    { "advS", SK_U32 },   { "gymS", SK_U16 },   { "gymV", SK_U8 },    { "gymW", SK_U32 },
+  // Settings > Walking and the finds on the way (absent in an older backup: defaults)
+  { "gymP", SK_U8 },    { "wldP", SK_U8 },    { "gymWk", SK_BOOL }, { "fndB", SK_U16 },
+  { "fndD", SK_U32 },   { "fndN", SK_U8 },
+    { "fshd", SK_U32 },
   { "fshn", SK_U8 },    { "alOn", SK_BOOL },  { "alH", SK_U8 },     { "alM", SK_U8 },
   { "alD", SK_U32 },    { "brD", SK_U32 },    { "chrD", SK_U32 },   { "chrB", SK_U8 },
   { "pig", SK_U32 },    { "pigD", SK_U32 },   { "diary", SK_BYTES },{ "dcb", SK_U32 },

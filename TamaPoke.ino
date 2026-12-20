@@ -285,7 +285,7 @@ int clockY = 2026, clockMo = 1, clockD = 1;   // the date being edited
 bool clockDateMode = false;                    // the time page is showing the date
 bool clockDateEdited = false;                  // a date button was pressed: OK applies the date too
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_PAGES };
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_WALK, SET_ABOUT, SET_PAGES };
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -355,6 +355,7 @@ int16_t fpToastNum = -1;      // >= 0: fpToast is a format with one %u
 char fpToastText[48] = "";    // set: shown instead of fpToast
 uint16_t fpToastColor = 0;
 uint32_t fpToastUntil = 0;
+void walkFindToast();         // says what the walk just found (next to foodName)
 // Coins: the two panels behind the top buttons
 bool missionsOpen = false;
 bool walletOpen = false;
@@ -1365,6 +1366,11 @@ void loop() {
     sfxPlay(SFX_HEART);
     fpShowToast(S_WILD_EARNED, UI_BAR_OK);
   }
+  if (pet.findNew && !pet.stepGoalNew && !pet.wildEarned && !screenOff && uiCurrentScreen() == SCR_MAIN && !timeOn(now, fpToastUntil)) {
+    pet.findNew = 0;                          // several found at once: the last one is told
+    sfxPlay(SFX_HEART);
+    walkFindToast();
+  }
   if (pet.needBeepDue(now)) sfxPlay(SFX_NEED);
   // a trophy reached is announced on the main screen; homework ends on time
   static uint32_t lastTrophyCheck = 0;
@@ -1650,6 +1656,12 @@ void handleSerial() {
     pet.energy = (uint8_t)want;
     pet.saveNow();
     Serial.printf("ene=%u\n", pet.energy);
+  } else if (line == "FIND") {
+    // FIND: the walk finds something now, as if 500 more steps were walked (not
+    // counted against the day's ten), to check the item and its announcement.
+    pet.walkFind((uint8_t)random(100), (uint8_t)random(256));
+    pet.saveNow();
+    Serial.printf("found kind=%u what=%u\n", pet.findKind, pet.findWhat);
   } else if (line == "POOP" || line.startsWith("POOP ")) {
     // POOP [n]: leaves n piles on the screen (default 1, max 3), for checking
     // how they draw. Same family as MISS / IV / TR.
@@ -1995,9 +2007,10 @@ void handleSerial() {
                   (unsigned long)imuFifoSampleCount(), (unsigned long)gSleepWakes, (unsigned long)(millis() / 1000), gScreenOffSaver);
     Serial.printf("steps=%lu hist=%u,%u,%u,%u,%u,%u,%u total=%lu adv=%u/%u goals=%u rank=%u\n", (unsigned long)pet.stepsToday(), pet.stepsDaysAgo(0), pet.stepsDaysAgo(1), pet.stepsDaysAgo(2), pet.stepsDaysAgo(3), pet.stepsDaysAgo(4), pet.stepsDaysAgo(5), pet.stepsDaysAgo(6), (unsigned long)pet.stepTotal, (unsigned)pet.advSteps, (unsigned)Pet::advNeed(pet.advStop), (unsigned)pet.stepGoalsDone, (unsigned)pet.walkRank());
     Serial.printf("wild=%u balls=%u/%u/%u bank=%u\n", pet.wildCount(), pet.wildBalls[0], pet.wildBalls[1], pet.wildBalls[2], pet.wildStepBank);
+    Serial.printf("walk: gymP=%u grassP=%u week=%d finds=%u/%u bank=%u\n", pet.gymPreset, pet.grassPreset, pet.gymWeekOn, pet.findsToday, FINDS_PER_DAY, pet.findStepBank);
     Serial.printf("trip left=%u away=%d tale=%u\n", pet.tripsLeft(), pet.onTrip(), pet.tripTale);
     Serial.printf("hp live=%u party=%u/%u/%u/%u/%u/%u\n", pet.hpPct, party.hpPct[0], party.hpPct[1], party.hpPct[2], party.hpPct[3], party.hpPct[4], party.hpPct[5]);
-    { int8_t gi = pet.gymChallengeIdx(); Serial.printf("gym=%u/%u next=%d region=%u ready=%d\n", pet.gymSteps, gi >= 0 ? Pet::gymStepsNeed((uint8_t)gi) : 0, gi, pet.gymChallengeRegion(), pet.gymChallengeReady()); }
+    { int8_t gi = pet.gymChallengeIdx(); Serial.printf("gym=%u/%u next=%d region=%u ready=%d\n", pet.gymSteps, gi >= 0 ? pet.gymStepsNeed((uint8_t)gi) : 0, gi, pet.gymChallengeRegion(), pet.gymChallengeReady()); }
     Serial.printf("nursery=%d+%d since=%lu egg=%d bred=%d\n", pet.nursery.aDex, pet.nursery.bDex,
                   (unsigned long)pet.nursery.since, pet.nursery.eggDex, pet.eggBred);
     Serial.println("DONE");
@@ -2704,12 +2717,12 @@ void onTap(int16_t x, int16_t y) {
       if (!gymUnlocked(idx, gymHard)) { sfxPlay(SFX_DENY); return; }
       if (!pet.gymStepsOk(gymRegion, idx, gymHard)) {        // phase 34: walk there first
         sfxPlay(SFX_DENY);
-        if (pet.gymSteps >= Pet::gymStepsNeed(idx)) {       // phase 36: walked, the week is not up
+        if (pet.gymSteps >= pet.gymStepsNeed(idx)) {       // phase 36: walked, the week is not up
           fpShowToast(S_GYM_WAIT_1, UI_BAR_WARN);
           gymWaitText(fpToastText, sizeof(fpToastText));
         } else {
           fpShowToast(S_STEPS_TO_FMT, UI_BAR_WARN);
-          fpToastNum = Pet::gymStepsNeed(idx) - pet.gymSteps;
+          fpToastNum = pet.gymStepsNeed(idx) - pet.gymSteps;
         }
         return;
       }
@@ -6041,6 +6054,8 @@ void renderClock() {
     renderModePage();
   } else if (settingsPage == SET_REGIONS) {
     renderRegionsPage();
+  } else if (settingsPage == SET_WALK) {
+    renderWalkPage();
   } else {
     settingsTitle(T(S_ABOUT));
     drawLogo(196);
@@ -6229,6 +6244,8 @@ void clockTap(int16_t x, int16_t y) {
     modePageTap(x, y);
   } else if (settingsPage == SET_REGIONS) {
     regionsPageTap(x, y);
+  } else if (settingsPage == SET_WALK) {
+    walkPageTap(x, y);
   } else if (settingsPage == SET_ABOUT) {
     if (y >= 236 && y <= 276 && x >= CX - 100 && x <= CX + 100) {   // five taps on the version wake the secret game
       static uint8_t taps = 0;
@@ -7143,7 +7160,7 @@ bool startWildBattle() {
   if (pet.sleeping) { sfxPlay(SFX_DENY); fpShowToast(S_WILD_ASLEEP, UI_BAR_WARN); return false; }
   if (fpBlockedBySick()) return false;
   if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(S_NEEDS_CENTER, UI_BAR_WARN); return false; }
-  if (!pet.wildCount()) {
+  if (!pet.wildAvailable()) {
     sfxPlay(SFX_DENY);
     fpShowToast(S_WILD_WALK_FMT, UI_BAR_WARN);
     fpToastNum = (int16_t)pet.wildStepsLeft();
@@ -8530,12 +8547,12 @@ void renderGyms() {
     uiTextFit(UIF_TINY, 84, y + 19, t.name, open_ ? UI_INK : UI_TRACK_TEXT, 0, 270);
     if (open_ && !pet.gymStepsOk(gymRegion, idx, gymHard)) {   // phase 34: the steps still to walk
       char st[48];
-      if (pet.gymSteps >= Pet::gymStepsNeed(idx)) {          // phase 36: walked, waiting (the short form fits the row)
+      if (pet.gymSteps >= pet.gymStepsNeed(idx)) {          // phase 36: walked, waiting (the short form fits the row)
         uint8_t wd = pet.gymWaitDays();
         if (wd <= 1) snprintf(st, sizeof(st), "%s", T(S_GYM_WAIT_SHORT_1));
         else snprintf(st, sizeof(st), T(S_GYM_WAIT_SHORT_FMT), (unsigned)wd);
       }
-      else snprintf(st, sizeof(st), T(S_STEPS_TO_FMT), (unsigned)(Pet::gymStepsNeed(idx) - pet.gymSteps));
+      else snprintf(st, sizeof(st), T(S_STEPS_TO_FMT), (unsigned)(pet.gymStepsNeed(idx) - pet.gymSteps));
       uiTextFit(UIF_TINY, 84, y + 38, st, UI_BAR_WARN, 0, 220);
       gfx->fillRect(306, y + 24, 86, 18, UI_BG_DAY);         // the level stays readable beside a long wait text
     } else uiTextFit(UIF_TINY, 84, y + 38, open_ ? t.place : T(S_LOCKED), UI_TRACK_TEXT, 0, 180);
@@ -9473,7 +9490,7 @@ void drawBattery() {
 static uint16_t gymWalkPermille() {
   int8_t i = pet.gymChallengeIdx();
   if (i < 0) return 0;
-  uint32_t need = Pet::gymStepsNeed((uint8_t)i);
+  uint32_t need = pet.gymStepsNeed((uint8_t)i);
   return (uint16_t)(pet.gymSteps >= need ? 1000 : (uint32_t)pet.gymSteps * 1000 / need);
 }
 
@@ -11716,8 +11733,8 @@ void renderSteps() {
     gymStageText(gi, st, sizeof(st));
     snprintf(b, sizeof(b), "%s - %s", TRAINER_SETS[rg].list[gi].name, st);
     uiTextFit(UIF_TINY, L, PANEL_Y + 199, b, UI_TRACK_TEXT, 0, W);
-    uint16_t need = Pet::gymStepsNeed((uint8_t)gi);
-    drawPmBar(L, PANEL_Y + 204, W - 118, 10, pet.gymSteps, need, C565(0xff, 0xcb, 0x05));
+    uint16_t need = pet.gymStepsNeed((uint8_t)gi);
+    drawPmBar(L, PANEL_Y + 204, W - 118, 10, need ? pet.gymSteps : 1, need ? need : 1, C565(0xff, 0xcb, 0x05));   // no steps needed: full
     snprintf(b, sizeof(b), "%u/%u", (unsigned)(pet.gymSteps < need ? pet.gymSteps : need), (unsigned)need);
     uiText(UIF_TINY, L + W, PANEL_Y + 214, b, UI_INK, 2);
     if (pet.gymChallengeReady()) {
@@ -12594,6 +12611,21 @@ static StrId foodName(uint8_t f) {
     S_FOOD_PIE, S_FOOD_STEW, S_FOOD_PARFAIT
   };
   return T_[f % FOOD_COUNT];
+}
+
+// The walk found something (Pet::walkFind): "It found: SOAP", or the coins.
+void walkFindToast() {
+  if (pet.findKind == FIND_COINS) {
+    fpShowToast(S_PARK_COINS_FMT, UI_BAR_OK);
+    fpToastNum = pet.findWhat;
+    return;
+  }
+  StrId n = pet.findKind == FIND_FOOD ? foodName(pet.findWhat)
+          : pet.findKind == FIND_BALL ? S_BALL_POKE
+          : pet.findKind == FIND_GREAT ? S_BALL_GREAT
+          : pet.findKind == FIND_SOAP ? S_SOAP : S_SEED;
+  fpShowToast(S_ADV_FOOD_FMT, UI_BAR_OK);
+  snprintf(fpToastText, sizeof(fpToastText), T(S_ADV_FOOD_FMT), T(n));
 }
 
 static uint16_t foodCatTotal(uint8_t c) {
@@ -14467,6 +14499,55 @@ void modePageTap(int16_t x, int16_t y) {
   sfxPlay(SFX_TAP);
 }
 
+// Settings > Walking: how far the road to the gym and the tall grass are, and the
+// week between new badges. Same rows as the Care page; tapping a row cycles it.
+#define WALK_ROWS 3
+static const char *stepPresetName(uint8_t p) {
+  return T(p == STEPS_HALF ? S_PRESET_HALF : p == STEPS_QUARTER ? S_PRESET_QUARTER : p == STEPS_NONE ? S_PRESET_NONE : S_PACE_NORMAL);
+}
+void renderWalkPage() {
+  settingsTitle(T(S_WALK_TITLE));
+  for (int i = 0; i < WALK_ROWS; i++) {
+    int y = CARE_ROW_Y(i);
+    gfx->fillRoundRect(PAR_ROW_X, y, PAR_ROW_W, CARE_ROW_H, 14, UI_WHITE);
+    gfx->drawRoundRect(PAR_ROW_X, y, PAR_ROW_W, CARE_ROW_H, 14, UI_INK);
+    const int ly = y + 26, vy = y + 28;
+    if (i == 1) {
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(S_WALK_WEEK), UI_INK, 0, 170);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, T(pet.gymWeekOn ? S_SND_ON : S_SND_OFF), pet.gymWeekOn ? UI_TRACK_TEXT : UI_BAR_OK, 2);
+    } else {
+      const uint8_t pr = i == 0 ? pet.gymPreset : pet.grassPreset;
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(i == 0 ? S_WALK_GYM : S_PLACE_GRASS), UI_INK, 0, 170);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, stepPresetName(pr), pr ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+    }
+  }
+  char b[64];                                        // what the settings come to, in steps
+  const int8_t gi = pet.gymChallengeIdx();
+  if (gi >= 0) {
+    snprintf(b, sizeof(b), T(S_WALK_GYM_FMT), (unsigned)pet.gymStepsNeed((uint8_t)gi));
+    uiTextFit(UIF_TINY, CX, CARE_ROW_Y(WALK_ROWS) + 14, b, UI_TRACK_TEXT, 1, 300);
+  }
+  if (pet.wildUnlimited()) snprintf(b, sizeof(b), "%s", T(S_WALK_GRASS_FREE));
+  else snprintf(b, sizeof(b), T(S_WALK_GRASS_FMT), (unsigned)pet.wildStepsPer());
+  uiTextFit(UIF_TINY, CX, CARE_ROW_Y(WALK_ROWS) + 36, b, UI_TRACK_TEXT, 1, 300);
+  snprintf(b, sizeof(b), T(S_WALK_FINDS_FMT), (unsigned)pet.findsTodayCount(), (unsigned)FINDS_PER_DAY);
+  uiTextFit(UIF_TINY, CX, CARE_ROW_Y(WALK_ROWS) + 58, b, UI_TRACK_TEXT, 1, 300);
+}
+static_assert(CARE_ROW_Y(WALK_ROWS) + 58 <= 320, "the walking hints must stay above the page dots");
+
+void walkPageTap(int16_t x, int16_t y) {
+  if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W) return;
+  for (int i = 0; i < WALK_ROWS; i++) {
+    int ry = CARE_ROW_Y(i);
+    if (y < ry || y > ry + CARE_ROW_H) continue;
+    sfxPlay(SFX_TAP);
+    if (i == 0) pet.setGymPreset((uint8_t)((pet.gymPreset + 1) % STEP_PRESETS));
+    else if (i == 1) pet.setGymWeek(!pet.gymWeekOn);
+    else pet.setGrassPreset((uint8_t)((pet.grassPreset + 1) % STEP_PRESETS));
+    return;
+  }
+}
+
 void renderCarePage() {
   settingsTitle(T(S_CARE_TITLE));
   for (int i = 0; i < CARE_ROWS; i++) {
@@ -14757,10 +14838,11 @@ void renderMapGrid() {
   for (int i = 0; i < MAP_TILES; i++) {
     if (MAP_PLACE[pg][i] == PLACE_NONE) continue;
     bool hot = (pg == 0 && ((i == 3 && pet.gardenReady()) || (i == 6 && pet.advReady()))) || (pg == 1 && i == 6 && pet.nurseryReady());
-    if (MAP_PLACE[pg][i] == PLACE_GRASS) hot = pet.wildCount() > 0;
+    if (MAP_PLACE[pg][i] == PLACE_GRASS) hot = pet.wildAvailable();
     if (MAP_PLACE[pg][i] == PLACE_TRIP) hot = pet.tripsLeft() > 0 && !pet.tripBlocked() && !Pet::tripTooLate(pet.lastSeenEpoch);
     drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], NAME[pg][i], hot ? lit : UI_BG_DAY);
-    if ((MAP_PLACE[pg][i] == PLACE_GRASS || MAP_PLACE[pg][i] == PLACE_TRIP) && hot) {   // how many are waiting
+    if ((MAP_PLACE[pg][i] == PLACE_GRASS || MAP_PLACE[pg][i] == PLACE_TRIP) && hot &&
+        !(MAP_PLACE[pg][i] == PLACE_GRASS && pet.wildUnlimited())) {   // how many are waiting (no count when it is always open)
       int bx = TILE_X(i % 2) + TILE_W - 8, by = MAP_TILE_Y(i / 2) + 8;
       gfx->fillCircle(bx, by, 10, UI_BAR_BAD);
       char n[4];

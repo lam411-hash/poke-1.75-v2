@@ -337,6 +337,14 @@ enum TripTale : uint8_t { TALE_NONE = 0, TALE_COINS, TALE_BALL, TALE_FRIEND, TAL
 #define GYM_STEPS_BASE 10000     // phase 36: steps to the first leader ...
 #define GYM_STEPS_PER 2000       // ... and this much more for each one after
 #define GYM_WEEK_DAYS 7          // at most one new badge a week
+// Settings > Walking: how far the road to the gym and the tall grass are. Each is
+// a preset, and a preset divides the steps: 0 normal, 1 half, 2 quarter, 3 none.
+// The values are what NVS stores ("gymP", "wldP"): append, never reorder.
+enum StepPreset : uint8_t { STEPS_NORMAL = 0, STEPS_HALF, STEPS_QUARTER, STEPS_NONE, STEP_PRESETS };
+// Walking finds items: one every FIND_STEPS, at most FINDS_PER_DAY a day.
+#define FIND_STEPS 500
+#define FINDS_PER_DAY 10
+enum FindKind : uint8_t { FIND_NONE = 0, FIND_COINS, FIND_FOOD, FIND_BALL, FIND_GREAT, FIND_SOAP, FIND_SEED, FIND_KINDS };
 #define QUEST_COINS 30
 #define EASTER_EGGS_PER_DAY 5
 // Trophies: lifetime goals, each pays TROPHY_COINS once. Append at the END:
@@ -1067,9 +1075,21 @@ public:
   // road stops filling at the leader it leads to -- nothing piles up for the next.
   uint16_t gymSteps = 0;
   uint32_t gymLastWinDay = 0;                    // the day of the last NEW easy badge
-  static uint16_t gymStepsNeed(uint8_t i) { return (uint16_t)(GYM_STEPS_BASE + GYM_STEPS_PER * i); }
+  // Settings > Walking. Player-wide, like carePace.
+  uint8_t gymPreset = STEPS_NORMAL;              // a StepPreset for the road to the gym
+  uint8_t grassPreset = STEPS_NORMAL;            // a StepPreset for the tall grass
+  bool gymWeekOn = true;                         // false: no week between new badges
+  void setGymPreset(uint8_t p) { gymPreset = p < STEP_PRESETS ? p : STEPS_NORMAL; save(); }
+  void setGrassPreset(uint8_t p) { grassPreset = p < STEP_PRESETS ? p : STEPS_NORMAL; save(); }
+  void setGymWeek(bool on) { gymWeekOn = on; save(); }
+  // THE answer to "how many steps does this preset make of base": every caller asks it.
+  static uint16_t presetSteps(uint16_t base, uint8_t preset) {
+    return preset >= STEPS_NONE ? 0 : (uint16_t)(base >> preset);
+  }
+  static uint16_t gymStepsBase(uint8_t i) { return (uint16_t)(GYM_STEPS_BASE + GYM_STEPS_PER * i); }
+  uint16_t gymStepsNeed(uint8_t i) const { return presetSteps(gymStepsBase(i), gymPreset); }
   uint8_t gymWaitDays() const {                  // days until the week since the last new badge is up
-    if (!gymLastWinDay) return 0;
+    if (!gymWeekOn || !gymLastWinDay) return 0;
     uint32_t d = today(), open = gymLastWinDay + GYM_WEEK_DAYS;
     if (d >= open) return 0;
     uint32_t wait = open - d;                 // a date before the last win: still only a week
@@ -1357,8 +1377,26 @@ public:
   uint8_t hpPct = 100;
   bool wildFreeLeft() const { return wildFreeDay != today() + 1; }
   uint8_t wildCount() const { return (uint8_t)(wildCharges + (wildFreeLeft() ? 1 : 0)); }
-  uint16_t wildStepsLeft() const { return (uint16_t)(WILD_STEPS - wildStepBank); }
-  bool wildSpend();                           // uses the free one first; false if none
+  uint16_t wildStepsPer() const { return presetSteps(WILD_STEPS, grassPreset); }   // 0: the grass needs no steps
+  bool wildUnlimited() const { return !wildStepsPer(); }
+  bool wildAvailable() const { return wildUnlimited() || wildCount() > 0; }     // may an encounter start now
+  uint16_t wildStepsLeft() const {
+    uint16_t per = wildStepsPer();
+    return wildStepBank >= per ? 0 : (uint16_t)(per - wildStepBank);
+  }
+  bool wildSpend();                           // uses the free one first; false if none. Free with no steps needed
+  // Walking finds items (Settings has no switch for it): every FIND_STEPS, up to
+  // FINDS_PER_DAY a day, one of balls, shop foods, soap, seeds or coins.
+  uint16_t findStepBank = 0;                  // steps towards the next find
+  uint32_t findDay = 0;                       // the day findsToday counts
+  uint8_t findsToday = 0;
+  uint8_t findNew = 0;                        // finds not yet announced (not saved)
+  uint8_t findKind = FIND_NONE, findWhat = 0; // the last one: its kind, and the food or coins
+  // What a find is, from two rolls: kind from roll (0..99), detail from sub. Pure,
+  // so a test can pin every branch. A full stack becomes coins rather than nothing.
+  static uint8_t findKindForRoll(uint8_t roll);
+  void walkFind(uint8_t roll, uint8_t sub);  // gives one find and records it to announce
+  uint8_t findsTodayCount() const { return findDay == today() ? findsToday : 0; }
   bool buyBall(uint8_t kind);
   bool useBall(uint8_t kind);                 // false if there are none of that kind
   void addBall(uint8_t kind);
