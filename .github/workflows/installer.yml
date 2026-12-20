@@ -16,55 +16,15 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
-env:
-  ESP32_CORE: "3.3.10"   # the core the working funpack.89 was built with (read from its binary); change it here only
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: arduino/setup-arduino-cli@v2
-
-      - name: Cache the ESP32 core and libraries
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.arduino15
-            ~/Arduino/libraries
-          key: arduino-esp32-${{ env.ESP32_CORE }}-gfx1.7.0-sensor0.4.1-xpow0.3.3
-
-      - name: Install the ESP32 core and libraries
-        run: |
-          arduino-cli config init --overwrite
-          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core update-index
-          arduino-cli core install "esp32:esp32@${ESP32_CORE}"
-          arduino-cli lib update-index
-          # Pinned. SensorLib MUST stay below 0.5: 0.5.x rewrote the drivers behind the
-          # headers this sketch includes, and a build with 0.5.2 left the 1.75 board dark
-          # and restarting (funpack.90's first install). The working funpack.89 binary
-          # carries no 0.5-only code. Raise any of these only with a board to test on.
-          arduino-cli lib install "GFX Library for Arduino@1.7.0" "SensorLib@0.4.1" "XPowersLib@0.3.3"
-          # The 2.06 watch's touch chip needs Waveshare's Arduino_DriveBus, which is
-          # not in the Library Manager: take it from Waveshare's own example package.
-          if [ ! -d ~/Arduino/libraries/Arduino_DriveBus ]; then
-            git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06 /tmp/ws206
-            git -C /tmp/ws206 sparse-checkout set examples/arduino/libraries/Arduino_DriveBus
-            mkdir -p ~/Arduino/libraries
-            cp -r /tmp/ws206/examples/arduino/libraries/Arduino_DriveBus ~/Arduino/libraries/
-          fi
-          arduino-cli core list
-          arduino-cli lib list
-
-      - name: Build the 1.75 round ball
-        run: CHECK_LATER=1 bash tools/build_web.sh
-
-      - name: Build the 2.06 watch
-        run: CHECK_LATER=1 BOARD=206 bash tools/build_web.sh
-
-      - name: Check the installer cannot erase a save
-        run: python3 tools/check_installer.py
+      # The core, the pinned libraries, both boards built and the save check:
+      # .github/actions/arduino-setup, shared with sync-upstream.yml.
+      - uses: ./.github/actions/arduino-setup
 
       - name: Show what will be published
         run: |

@@ -1,0 +1,100 @@
+# Once a day, checks the original TamaPoke (botero50/TamaPoke, branch funpack) for
+# new commits and merges them into main -- keeping this repo's own changes.
+#
+#   - Nothing new: does nothing.
+#   - New commits that merge cleanly: merges them (tools/sync_upstream.sh), runs the
+#     tests that cover this repo's changes, builds both boards, and only if all of
+#     that passes pushes to main and republishes the installer.
+#   - Upstream changed the same lines as this repo, or a test or the build fails:
+#     main is NOT touched. An issue is opened saying what happened, for a person.
+#
+# Run it by hand any time: Actions tab -> "Sync from the original TamaPoke" -> Run workflow.
+name: Sync from the original TamaPoke
+on:
+  schedule:
+    - cron: "23 10 * * *"   # every day, 10:23 UTC (about 3:23 in the morning, Pacific)
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge the original's new commits
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set +e
+          bash tools/sync_upstream.sh 2>&1 | tee /tmp/sync.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if grep -q '^UP_TO_DATE' /tmp/sync.log; then echo "merged=no" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" = 0 ]; then echo "merged=yes" >> "$GITHUB_OUTPUT"
+          else echo "merged=no" >> "$GITHUB_OUTPUT"; fi
+          exit 0
+
+      # Tests before the Arduino tools go on the PATH: run.sh would try to compile the
+      # checkout folder itself with them, and the folder is not named like the sketch.
+      - name: Test the merged code
+        if: steps.merge.outputs.merged == 'yes'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-dev >/dev/null
+          for t in walking_test i18n_test gymroad_test wild_test coins_test games46_test console_test upgrade_test persist_test; do
+            echo "::group::$t"
+            bash tools/emu/tests/run.sh "$t" 2>&1 | tee -a /tmp/tests.log | tail -3
+            echo "::endgroup::"
+          done
+          if grep -q "FAILED\|DID NOT COMPILE" /tmp/tests.log; then
+            grep -B2 "FAIL" /tmp/tests.log | head -40 > /tmp/why.log
+            exit 1
+          fi
+
+      - name: Build both boards
+        if: steps.merge.outputs.merged == 'yes'
+        uses: ./.github/actions/arduino-setup
+
+      - name: Publish the update
+        if: steps.merge.outputs.merged == 'yes'
+        run: |
+          git push origin HEAD:main
+          # A push made with this workflow's own token does not start other
+          # workflows, so ask for the installer to be rebuilt explicitly.
+          gh workflow run installer.yml --ref main
+
+      - name: Ask a person, if it could not be done automatically
+        if: failure() || steps.merge.outputs.rc == '2'
+        run: |
+          TITLE="Update from the original TamaPoke needs a look"
+          {
+            echo "The daily sync found new commits on [botero50/TamaPoke](https://github.com/botero50/TamaPoke/commits/funpack) but did **not** apply them, so \`main\` and the installer are unchanged."
+            echo
+            if [ "${{ steps.merge.outputs.rc }}" = "2" ]; then
+              echo "**Why:** the original changed the same lines as this repo's own changes (Settings > Walking, finds on the walk), in the files below. It may have added something similar itself. Merging needs a decision about which to keep."
+            else
+              echo "**Why:** the update merged, but a test or the firmware build failed afterwards, so it was not published."
+            fi
+            echo
+            echo '```'
+            tail -40 /tmp/sync.log 2>/dev/null
+            cat /tmp/why.log 2>/dev/null
+            echo '```'
+            echo
+            echo "Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > /tmp/issue.md
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$N" ]; then gh issue comment "$N" --body-file /tmp/issue.md
+          else gh issue create --title "$TITLE" --body-file /tmp/issue.md; fi

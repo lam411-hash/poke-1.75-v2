@@ -1,0 +1,48 @@
+# The ESP32 core and the libraries, at the versions known to work on a board.
+# Shared by installer.yml and sync-upstream.yml so the two can never build with
+# different versions. SensorLib MUST stay below 0.5: 0.5.x rewrote the drivers
+# behind the headers this sketch includes, and a build with 0.5.2 left the 1.75
+# board dark and restarting. funpack.89's binary names core 3.3.10 and carries
+# none of SensorLib 0.5's code. Raise any of these only with a board to test on.
+name: Arduino ESP32 setup
+description: arduino-cli, the ESP32 core and the pinned libraries
+runs:
+  using: composite
+  steps:
+    - uses: arduino/setup-arduino-cli@v2
+
+    - name: Cache the ESP32 core and libraries
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.arduino15
+          ~/Arduino/libraries
+        key: arduino-esp32-3.3.10-gfx1.7.0-sensor0.4.1-xpow0.3.3
+
+    - name: Install the ESP32 core and libraries
+      shell: bash
+      run: |
+        arduino-cli config init --overwrite
+        arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+        arduino-cli core update-index
+        arduino-cli core install "esp32:esp32@3.3.10"
+        arduino-cli lib update-index
+        arduino-cli lib install "GFX Library for Arduino@1.7.0" "SensorLib@0.4.1" "XPowersLib@0.3.3"
+        # The 2.06 watch's touch chip needs Waveshare's Arduino_DriveBus, which is
+        # not in the Library Manager: take it from Waveshare's own example package.
+        if [ ! -d ~/Arduino/libraries/Arduino_DriveBus ]; then
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06 /tmp/ws206
+          git -C /tmp/ws206 sparse-checkout set examples/arduino/libraries/Arduino_DriveBus
+          mkdir -p ~/Arduino/libraries
+          cp -r /tmp/ws206/examples/arduino/libraries/Arduino_DriveBus ~/Arduino/libraries/
+        fi
+        arduino-cli core list
+        arduino-cli lib list
+
+    - name: Build both boards and check the installer cannot erase a save
+      shell: bash
+      run: |
+        CHECK_LATER=1 bash tools/build_web.sh
+        CHECK_LATER=1 BOARD=206 bash tools/build_web.sh
+        python3 tools/check_installer.py
+        grep '"version"' web/manifest.json web/manifest-206.json
