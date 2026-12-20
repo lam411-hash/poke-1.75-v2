@@ -244,6 +244,21 @@ in December-February). Only the sky changes.
   change it. It is not locked: it is a reminder for the family, not a security
   feature.
 
+### Settings > Walking, and finds on the way (funpack.90)
+The **Walking** page (after Regions, before About) has three rows; tap one to change it.
+**Gym steps** (Normal, Half, Quarter, None) divides the road to the next new leader:
+Normal is 10 000 steps to the first and 2 000 more for each one after; Half and Quarter
+divide that by 2 and 4; None needs no steps. **A badge a week** (ON by default) is the week
+between new easy badges; OFF lets the next leader challenge as soon as the steps are done.
+**Tall Grass** sets the steps per encounter: 500, 250, 125 or None. The lines below show
+what the settings come to. Rematches and the hard ladder stay free either way.
+
+Every **500 steps** the walk finds something, up to **10 a day**, announced on the main
+screen: coins 25% (3-10, outside the daily coin cap), a shop food 30% (one of the nine the
+shop sells), a Poke Ball 20%, a Great Ball 8%, soap 9% or a seed 8%. A stack already at 99
+gives coins instead. The settings, the day's finds and the steps towards the next one are in
+the backup; a backup from before them restores with everything at Normal and the week ON.
+
 ### Walking rewards (phase 43)
 Three goals a day care for the Pokemon, each paid once and marked on the bar in the
 steps panel: **2 500 steps** a snack (+15 food, +10 joy), **5 000** a great walk (+20
@@ -352,7 +367,9 @@ five golds earn the **Tournament gold** trophy. Swipe up (or the red X) leaves t
 
 ### Wild encounters (phase 44)
 The **Tall Grass** tile, on page 2 of the map, shows how many encounters are waiting:
-one free each day, plus one per 500 steps walked, holding up to 3 from steps. Tapping it
+one free each day, plus one per 500 steps walked, holding up to 3 from steps. **Settings >
+Walking** sets those steps: Normal 500, Half 250, Quarter 125, or None, where the tile stays
+lit with no count and every encounter is free. Tapping it
 starts a fight with a random Pokemon from the region, within 5 levels. In a wild fight the
 top row is **FIGHT** and **BALLS**. A throw that misses costs the turn; a catch adds the
 Pokemon to the team, or the box if the team is full, and to the Pokedex. Catch chances for

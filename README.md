@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.89-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.90-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -88,6 +88,8 @@ Built on crenberries428's 3.14, all in 8 languages:
 - **The road to the gym**: walk with the ball and a dial fills at the edge of the screen. When you've walked far enough, the next leader challenges you, about one gym a week, across 7 regions.
 - **A steps panel**: today, your last 7 days, the road to the gym, the adventure route and every step you've ever walked.
 - **Walking prizes**: coins at 5 000, 10 000 and on up to a million steps walked in total, once each.
+- **Finds on the way**: every 500 steps the walk turns up something (a Poke Ball or Great Ball, a shop food, soap, a seed or a few coins), up to 10 a day.
+- **Settings > Walking**: the steps to the gym and to the Tall Grass can each be Normal, Half, Quarter or None, and the one-badge-a-week wait can be switched off. Old backups restore with everything at Normal.
 - **A warning beep** when a need is very low, and **quiet nights**: from 21:00 to 07:00 the ball makes no sound by itself.
 - **The Nursery**: two favourites from the party or box leave an egg for the next raising.
 - **Wi-Fi time and the real weather**: fog, rain, storms, settling snow, and snow from New York for places where it never snows.
@@ -184,7 +186,8 @@ battle music plays throughout.
 
 Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos and Alola each have eight leaders, an Elite 4
 and a champion, on easy and hard. A new leader takes real walking: 10 000 steps to the
-first, 2 000 more for each one after, and a week between new badges. Rematches and the
+first, 2 000 more for each one after, and a week between new badges. **Settings > Walking**
+can shorten the walk to half, a quarter or none, and switch the week off. Rematches and the
 hard ladder are always open. Kanto, Johto, Hoenn and Sinnoh are the games' own teams, checked
 against the pokecrystal, pokeemerald and pokeplatinum disassemblies -- **0
 differences across all 39 trainers**, re-checkable with
