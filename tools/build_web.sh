@@ -2,6 +2,7 @@
 # Rebuilds web/firmware/tamapoke.bin (merged firmware) for the web installer.
 # Usage: bash tools/build_web.sh              # the 1.75 round ball (web/firmware, manifest.json)
 #        BOARD=206 bash tools/build_web.sh    # the 2.06 watch (web/firmware/206, manifest-206.json)
+#        BOARD=146 bash tools/build_web.sh    # the 1.46 round LCD (web/firmware/146, manifest-146.json)
 # Runs on macOS and Linux (the GitHub workflow in .github/workflows/installer.yml).
 set -e
 cd "$(dirname "$0")/.."
@@ -17,6 +18,13 @@ if [ "$BOARD" = "206" ]; then
          --build-property "compiler.c.extra_flags=-DTP_BOARD_206")
   FW_DIR=web/firmware/206
   MANIFEST=web/manifest-206.json
+elif [ "$BOARD" = "146" ]; then
+  # The 1.46 round LCD: 16 MB flash like the ball, so the save sits at the same offsets.
+  FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
+  EXTRA=(--build-property "compiler.cpp.extra_flags=-DTP_BOARD_146"
+         --build-property "compiler.c.extra_flags=-DTP_BOARD_146")
+  FW_DIR=web/firmware/146
+  MANIFEST=web/manifest-146.json
 else
   FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
   FW_DIR=web/firmware
@@ -62,6 +70,16 @@ BOOT_APP0="$B/boot_app0.bin"
 [ -f "$BOOT_APP0" ] || BOOT_APP0="$(ls "$ARDUINO_DATA"/packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin | tail -1)"
 cp "$BOOT_APP0"                     "$FW_DIR/boot_app0.bin"
 cp "$B/TamaPoke.ino.bin"            "$FW_DIR/app.bin"
+
+if [ "$BOARD" = "146" ]; then
+# One image for a first install from a tool such as Espressif's web flasher, at 0x0.
+# It erases the save, like any merged image: updates go through the manifest's parts.
+"$ESPTOOL" --chip esp32s3 merge-bin -o "$FW_DIR/tamapoke-146-full.bin" \
+  0x0     "$B/TamaPoke.ino.bootloader.bin" \
+  0x8000  "$B/TamaPoke.ino.partitions.bin" \
+  0xe000  "$BOOT_APP0" \
+  0x10000 "$B/TamaPoke.ino.bin"
+fi
 
 if [ "$BOARD" = "175" ]; then
 # Still merged for anyone flashing a BLANK board from the command line in one

@@ -68,7 +68,8 @@
        saved on this page, tick the box below first.</p>
     <p><b>Which board?</b>
        <label><input type="radio" name="board" value="175" checked> Round ball (1.75")</label>
-       <label><input type="radio" name="board" value="206"> Watch (2.06")</label></p>
+       <label><input type="radio" name="board" value="206"> Watch (2.06")</label>
+       <label><input type="radio" name="board" value="146"> Round LCD (1.46", untested)</label></p>
     <p><label><input id="nopetsave" type="checkbox"> I saved my pet (step 3), or this board has no pet to save</label></p>
     <p class="note" id="installhint" style="display:none;color:#e8503a"><b>Tick the box first.</b> Updating does not erase the pet; this is only a safety net.</p>
     <esp-web-install-button id="installer" manifest="manifest.json">
@@ -229,7 +230,7 @@ function loadManifestInfo(file) {
 loadManifestInfo('manifest.json');
 // The board chooser: the same page installs the round ball or the watch, each from its own manifest.
 for (const r of document.querySelectorAll('input[name="board"]')) r.onchange = () => {
-  const file = r.value === '206' ? 'manifest-206.json' : 'manifest.json';
+  const file = r.value === '206' ? 'manifest-206.json' : r.value === '146' ? 'manifest-146.json' : 'manifest.json';
   document.getElementById('installer').setAttribute('manifest', file);
   loadManifestInfo(file);
 };

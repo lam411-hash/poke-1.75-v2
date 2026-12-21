@@ -68,8 +68,12 @@ extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
   LCD_CS, LCD_SCLK, LCD_SDIO0, LCD_SDIO1, LCD_SDIO2, LCD_SDIO3);
+#ifdef TP_BOARD_146
+BoardPanel *panel = new BoardPanel(bus);   // SPD2010 LCD + PWM backlight (board146.h)
+#else
 Arduino_CO5300 *panel = new Arduino_CO5300(
   bus, LCD_RESET, 0 /*rotation*/, PANEL_W, PANEL_H, PANEL_COL_OFFSET, 0, 0, 0);
+#endif
 // Framebuffer completo en PSRAM: dibujamos todo y hacemos flush() (sin parpadeo)
 // Canvas that also draws UTF-8 text (zh/ko): ASCII still goes through the stock
 // 5x7 font, everything else from the generated 12x12 table in cjkfont.h.
@@ -87,6 +91,13 @@ public:
     }
     return 1;
   }
+#ifdef TP_BOARD_146
+  // The canvas is 466x466, the glass 412x412: the finished frame is shrunk, then sent.
+  void flush(bool force_flush = false) override {
+    (void)force_flush;
+    if (_framebuffer && _output) boardPushFrame(_framebuffer, _output);
+  }
+#endif
 #ifdef TP_BOARD_206
   // Window mode: the glass is 410x502 and the design canvas 466x466. The frame buffer is allocated
   // 466x502, with the design area in the middle: every normal drawing call and every direct
@@ -1068,6 +1079,9 @@ void nvsWarn() {
 }
 
 void setup() {
+#ifdef TP_BOARD_146
+  boardHoldPower();   // FIRST: on battery the board turns off when PWR is let go otherwise
+#endif
   Serial.setRxBufferSize(8192);  // the SD transfer arrives in 2 KB blocks
   Serial.begin(115200);
   // CRITICAL: without this, Serial.print BLOCKS the game when no serial
@@ -1091,7 +1105,11 @@ void setup() {
 
   // QSPI a 80MHz (por defecto 40): el flush del framebuffer es el cuello de
   // botella del fps (~56ms a 40MHz). Si el panel mostrara basura, bajar a 40M.
+#ifdef TP_BOARD_146
+  if (!gfx->begin(40000000)) Serial.println("gfx->begin() failed");   // Waveshare's own rate for the SPD2010
+#else
   if (!gfx->begin(80000000)) Serial.println("gfx->begin() fallo");
+#endif
   {
     Preferences bp;
     bp.begin("tamapoke", true);
@@ -1291,6 +1309,15 @@ void loop() {
       pet.setScreenOff(screenOff);   // asleep only if it is also night
       if (!screenOff) lastInteract = now;
     }
+#ifdef TP_BOARD_146
+    // No PMU to cut the power on a long press: the firmware does it, after saving.
+    if (pwrOffRequested()) {
+      Serial.println("PWR held: saving and powering off");
+      pet.saveNow();
+      delay(100);
+      batPowerOff();
+    }
+#endif
   }
 
   // Battery nearly flat (smoothed voltage under 3.30 V for 30 s, not charging): save the pet and
@@ -1481,7 +1508,15 @@ void loop() {
       gpio_wakeup_enable((gpio_num_t)TP_INT, GPIO_INTR_LOW_LEVEL);
       esp_sleep_enable_gpio_wakeup();
     }
+#ifdef TP_BOARD_146
+    // PWR is a plain button here, read by a timer that does not run in light sleep: wake for it.
+    gpio_wakeup_enable((gpio_num_t)PWR_KEY, GPIO_INTR_LOW_LEVEL);
+    esp_sleep_enable_gpio_wakeup();
+#endif
     esp_light_sleep_start();
+#ifdef TP_BOARD_146
+    gpio_wakeup_disable((gpio_num_t)PWR_KEY);
+#endif
     if (gTapWake) {
       gpio_wakeup_disable((gpio_num_t)TP_INT);
       gpio_set_intr_type((gpio_num_t)TP_INT, GPIO_INTR_NEGEDGE);   // back to the edge interrupt
@@ -2031,7 +2066,7 @@ void handleTouch() {
   // we only touch the bus if the chip signalled via INT or if the finger is still down (we
   // have to detect the lift). Reading the sleeping CST9217 hung for ~1s and
   // froze the whole loop; SensorLib does not honour the Wire timeout.
-  if (!gTouchIrq && !wasPressed) return;
+  if (!gTouchIrq && !wasPressed && !tpTouchPending()) return;
   gTouchIrq = false;
   int16_t x, y;
   i2cLock();                                   // shared with the IMU task

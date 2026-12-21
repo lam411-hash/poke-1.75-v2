@@ -7,13 +7,12 @@
 #include <Wire.h>
 #include <time.h>
 #include <SensorPCF85063.hpp>
+#ifndef TP_BOARD_146   // no PMU on the 1.46: see power146.cpp
 #include <XPowersLib.h>
+#endif
 
 static SensorPCF85063 rtc;
-static XPowersPMU pmu;
 static bool rtcOk = false;
-static bool pmuOk = false;
-static BatGauge batGauge;   // the percentage shown (see batgauge.h)
 
 bool rtcBegin() {
   rtcOk = rtc.begin(Wire, IIC_SDA, IIC_SCL);
@@ -48,6 +47,11 @@ void rtcSetEpoch(uint32_t e) {
                                tmv.tm_hour, tmv.tm_min, tmv.tm_sec));
   i2cUnlock();
 }
+
+#ifndef TP_BOARD_146
+static XPowersPMU pmu;
+static bool pmuOk = false;
+static BatGauge batGauge;   // the percentage shown (see batgauge.h)
 
 bool batBegin() {
   pmuOk = pmu.begin(Wire, AXP2101_SLAVE_ADDRESS, IIC_SDA, IIC_SCL);
@@ -187,3 +191,5 @@ bool pwrShortPressed() {
   i2cUnlock();
   return hit;
 }
+
+#endif  // !TP_BOARD_146

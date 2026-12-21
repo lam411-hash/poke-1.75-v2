@@ -1,10 +1,13 @@
 #pragma once
 // The touch controller behind one small interface, so the sketch does not care which
 // board it runs on. 1.75: CST9217 (SensorLib). 2.06: FT3168 (added with the 2.06 build).
+#ifndef TP_BOARD_146
 #include "TouchDrvCSTXXX.hpp"
+#endif
 
-#ifndef TP_BOARD_206
+#if !defined(TP_BOARD_206) && !defined(TP_BOARD_146)
 inline void IRAM_ATTR tpTouchNotifyIsr() {}
+inline bool tpTouchPending() { return false; }
 class TpTouch {
 public:
   // Brings the controller up; false if it never answered.
@@ -30,7 +33,29 @@ private:
 };
 #endif
 
+#ifdef TP_BOARD_146
+#include "board146.h"
+// SPD2010: the touch half of the LCD controller (board146.cpp). It holds INT low until it
+// has been serviced, so the sketch also asks tpTouchPending(), not only for the edge.
+inline void IRAM_ATTR tpTouchNotifyIsr() {}
+inline bool tpTouchPending() { return digitalRead(TP_INT) == LOW; }
+class TpTouch {
+public:
+  bool start() {
+    drv.setPins(TP_RESET, TP_INT);
+    bool ok = drv.begin(Wire, 0x53, IIC_SDA, IIC_SCL);
+    if (!ok) Serial.println("SPD2010 touch not detected");
+    return ok;
+  }
+  // Number of points (0 or 1) and the position in canvas coordinates.
+  uint8_t getPoint(int16_t *x, int16_t *y, uint8_t n) { return drv.getPoint(x, y, n); }
+private:
+  TouchSPD2010 drv;
+};
+#endif
+
 #ifdef TP_BOARD_206
+inline bool tpTouchPending() { return false; }
 #include <memory>
 #include "Arduino_DriveBus_Library.h"
 #include "window206.h"

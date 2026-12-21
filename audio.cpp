@@ -20,11 +20,19 @@
 #define SAMPLE_RATE 16000
 
 static I2SClass i2s;
+
+#ifdef TP_BOARD_146
+// PCM5101: no amplifier-enable pin and no control bus; it mutes itself on digital silence.
+static inline void ampSet(bool) {}
+#else
+static inline void ampSet(bool on) { digitalWrite(PA, on ? HIGH : LOW); }
+#endif
 static bool gReady = false;
 static bool gOn = true;
 static QueueHandle_t gQ = nullptr;
 static QueueHandle_t gCryQ = nullptr;   // dex numbers; a cry needs 16 bits, an effect id does not
 
+#ifndef TP_BOARD_146   // ES8311 only
 // ---- codec I2C ----
 static bool esW(uint8_t reg, uint8_t val) {
   Wire.beginTransmission(ES8311_ADDR);
@@ -78,6 +86,7 @@ static bool es8311Init() {
   { uint8_t r = esR(0x31); r &= 0x9F; esW(0x31, r); }  // unmute
   return true;
 }
+#endif  // !TP_BOARD_146
 
 // ---- square-wave tone synthesiser ----
 struct Note { uint16_t f, ms; };
@@ -143,6 +152,18 @@ static volatile uint8_t gVol = 50;   // 0..100
 
 static int16_t buf[256 * 2];  // interleaved stereo (L=R)
 static int16_t mono[256];
+
+// Sends n stereo frames of buf to the DAC.
+static void i2sOut(size_t n) {
+#ifdef TP_BOARD_146
+  // 32-bit slots give the 64 BCK per frame the PCM5101's PLL needs at 16 kHz.
+  static int32_t wide[256 * 2];
+  for (size_t i = 0; i < n * 2; i++) wide[i] = (int32_t)buf[i] * 65536;
+  i2s.write((uint8_t *)wide, n * 8);
+#else
+  i2s.write((uint8_t *)buf, n * 4);
+#endif
+}
 static GbSynth gSyn;
 
 // The sleep menu's lullaby: Brahms' "Wiegenlied" (1868, public domain), soft
@@ -227,7 +248,7 @@ static void playTone(uint16_t f, uint16_t ms) {
       }
       buf[i * 2] = s; buf[i * 2 + 1] = s;
     }
-    i2s.write((uint8_t *)buf, n * 4);
+    i2sOut(n);
     done += n;
   }
 }
@@ -241,7 +262,7 @@ static void pump(uint32_t ms) {
     size_t n = left > 256 ? 256 : left;
     gSyn.render(mono, n, gVol);
     for (size_t i = 0; i < n; i++) { buf[i * 2] = mono[i]; buf[i * 2 + 1] = mono[i]; }
-    i2s.write((uint8_t *)buf, n * 4);
+    i2sOut(n);
     left -= n;
   }
 }
@@ -265,7 +286,7 @@ static void audioTask(void *) {
     if (xQueueReceive(gCryQ, &cryDex, 0) == pdTRUE) {
       CryPlayer cp;
       if (gOn && gReady && cp.begin(cryDex)) {
-        if (!ampOn) { digitalWrite(PA, HIGH); delay(6); ampOn = true; }
+        if (!ampOn) { ampSet(true); delay(6); ampOn = true; }
         gSyn.allOff();
         uint32_t ms;
         while ((ms = cp.step(gSyn)) != 0) pump(ms);
@@ -281,7 +302,7 @@ static void audioTask(void *) {
     // simpler and the right priority.
     if (xQueueReceive(gQ, &id, wantAudio ? 0 : pdMS_TO_TICKS(40)) == pdTRUE) {
       if (gOn && gReady && id < SFX_COUNT) {
-        if (!ampOn) { digitalWrite(PA, HIGH); delay(6); ampOn = true; }
+        if (!ampOn) { ampSet(true); delay(6); ampOn = true; }
         const SfxDef &d = SFX[id];
         for (uint8_t i = 0; i < d.len; i++) {
           uint16_t f = hzToGb(d.n[i].f);
@@ -308,13 +329,13 @@ static void audioTask(void *) {
       uint32_t tail = gbQuietStep(gSyn, playing != MUS_NONE, tailMs);
       playing = MUS_NONE; mi1 = mi2 = 0; at1 = at2 = clock = 0;
       if (tail) { pump(tail); continue; }
-      if (ampOn) { digitalWrite(PA, LOW); ampOn = false; }
+      if (ampOn) { ampSet(false); ampOn = false; }
       continue;
     }
 
     tailMs = 0;
     if (m != playing) { playing = m; mi1 = mi2 = 0; at1 = at2 = clock = 0; }
-    if (!ampOn) { digitalWrite(PA, HIGH); delay(6); ampOn = true; }
+    if (!ampOn) { ampSet(true); delay(6); ampOn = true; }
 
     // 0 = the gym leader battle, 3 = the victory fanfare. Winning used to play
     // index 2, which is the WILD BATTLE theme -- so a win sounded like the fight
@@ -371,16 +392,25 @@ uint8_t audioVolume() { return gVol; }
 
 void audioBegin() {
   // I2S first: starts the MCLK the codec needs to lock on
+#ifndef TP_BOARD_146
   pinMode(PA, OUTPUT);
-  digitalWrite(PA, LOW);   // amp off; the task turns it on when playing
+#endif
+  ampSet(false);   // amp off; the task turns it on when playing
 
   i2s.setPins(I2S_BCK_IO, I2S_WS_IO, I2S_DO_IO, I2S_DI_IO, I2S_MCK_IO);
-  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT,
+#ifdef TP_BOARD_146
+  const i2s_data_bit_width_t bits = I2S_DATA_BIT_WIDTH_32BIT;
+#else
+  const i2s_data_bit_width_t bits = I2S_DATA_BIT_WIDTH_16BIT;
+#endif
+  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, bits,
                  I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_BOTH)) {
     Serial.println("I2S begin failed");
     return;
   }
+#ifndef TP_BOARD_146   // the PCM5101 has no control bus
   if (!es8311Init()) { Serial.println("ES8311 not responding (audio off)"); return; }
+#endif
 
   Preferences p;
   p.begin("tamapoke", true);

@@ -147,5 +147,5 @@ def main(manifest_name="manifest.json"):
 
 if __name__ == "__main__":
     # every board the installer offers is held to the same rules
-    names = ["manifest.json"] + (["manifest-206.json"] if os.path.exists(os.path.join(WEB, "manifest-206.json")) else [])
+    names = ["manifest.json"] + [n for n in ("manifest-206.json", "manifest-146.json") if os.path.exists(os.path.join(WEB, n))]
     sys.exit(1 if any(main(n) for n in names) else 0)

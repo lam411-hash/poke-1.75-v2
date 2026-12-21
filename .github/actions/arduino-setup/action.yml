@@ -39,10 +39,11 @@ runs:
         arduino-cli core list
         arduino-cli lib list
 
-    - name: Build both boards and check the installer cannot erase a save
+    - name: Build every board and check the installer cannot erase a save
       shell: bash
       run: |
         CHECK_LATER=1 bash tools/build_web.sh
         CHECK_LATER=1 BOARD=206 bash tools/build_web.sh
+        CHECK_LATER=1 BOARD=146 bash tools/build_web.sh
         python3 tools/check_installer.py
-        grep '"version"' web/manifest.json web/manifest-206.json
+        grep '"version"' web/manifest.json web/manifest-206.json web/manifest-146.json

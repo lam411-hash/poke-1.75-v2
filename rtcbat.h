@@ -22,3 +22,6 @@ void batPowerOff();              // the PMU turns every rail off (save the pet f
 // the short press is captured by the firmware (screen on/off)
 void pwrSetup();
 bool pwrShortPressed();  // poll in the loop
+#ifdef TP_BOARD_146
+bool pwrOffRequested();  // PWR held ~3 s: the sketch saves, then calls batPowerOff()
+#endif

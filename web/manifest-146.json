@@ -1,0 +1,29 @@
+{
+  "name": "TamaPoke (1.46 round LCD)",
+  "version": "3.14-funpack.89",
+  "dex_count": 809,
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "firmware/146/bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "firmware/146/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "firmware/146/boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "firmware/146/app.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

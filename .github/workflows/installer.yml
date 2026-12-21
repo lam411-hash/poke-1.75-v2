@@ -28,8 +28,8 @@ jobs:
 
       - name: Show what will be published
         run: |
-          grep '"version"' web/manifest.json web/manifest-206.json
-          ls -la web/firmware web/firmware/206
+          grep '"version"' web/manifest.json web/manifest-206.json web/manifest-146.json
+          ls -la web/firmware web/firmware/206 web/firmware/146
 
       - uses: actions/configure-pages@v5
 
