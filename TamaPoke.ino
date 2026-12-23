@@ -354,6 +354,9 @@ enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CA
        SET_CHARGE,    // watch: the charge current (100..1000 mA); the ball keeps the chip's own value
 #endif
        SET_PAGES };
+// The page numbers tests need, by name: pages are added upstream and here, so a
+// literal number in a test goes stale (and collided once in a merge).
+extern const uint8_t SET_PAGE_WALK = SET_WALK, SET_PAGE_ABOUT = SET_ABOUT;
 bool gDesk = true;              // desk mode, ON by default (saved under "dsk"): plugged in and untouched by day, the pet stays in view
 uint16_t gClassCode = 0;        // class mode: the teacher's 4 digits + 1, 0 = off (saved under "cls", never in a backup)
 bool gClassMode = false;        // class mode: no sound at all, settings and letting go locked behind the code

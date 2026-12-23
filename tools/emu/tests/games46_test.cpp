@@ -34,6 +34,7 @@ extern Pet pet;
 extern bool battleOpen, btlOver, btlWild, fpOpen, clockOpen, trainOpen;
 extern uint8_t btlMenu, btlMsgCount, btlSwingKind, fpMenuCat, fpMisses, fpGame, settingsPage, gWalkRun;
 extern uint16_t fpScore;
+extern const uint8_t SET_PAGE_WALK, SET_PAGE_ABOUT;
 extern uint32_t fpOverUntil, btlSwingUntil, lastInteract, gLastStepMs, aboutSecretUntil;
 extern MotionDetector gMotion;
 extern bool gAccFresh, screenOff;
@@ -355,7 +356,7 @@ static void gameTests() {
   pet.secretRun = 0;
 
   // the About page: five taps on the version
-  clockOpen = true; settingsPage = SET_ABOUT;   // by name: both this repo and upstream add pages
+  clockOpen = true; settingsPage = SET_PAGE_ABOUT;   // by name: both this repo and upstream add pages
   for (int i = 0; i < 4; i++) clockTap(233, 256);
   ck(pet.secretRun == 0, "four taps on the version do nothing");
   clockTap(233, 256);
@@ -367,7 +368,7 @@ static void gameTests() {
 
   // Settings > Walking: each row cycles its own setting, and only its own (rows at 112 + 42i, 38 high)
   pet.gymPreset = pet.grassPreset = STEPS_NORMAL; pet.gymWeekOn = true;
-  clockOpen = true; settingsPage = SET_WALK;
+  clockOpen = true; settingsPage = SET_PAGE_WALK;
   clockTap(233, 112 + 19);
   ck(pet.gymPreset == STEPS_HALF && pet.grassPreset == STEPS_NORMAL && pet.gymWeekOn, "the first row: gym steps to Half, nothing else");
   for (int i = 0; i < 3; i++) clockTap(233, 112 + 19);
