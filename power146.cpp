@@ -156,4 +156,9 @@ void batPowerOff() {
   boardBacklight(level);
   batMon.reset();
 }
+// The charge current (Settings > Charge, upstream v1.71) is the AXP2101's: the 1.46 has no PMU, so the
+// current is whatever its charger chip is wired for. Unknown, and not settable -- as rtcbat.h promises.
+int batChargeMa() { return 0; }
+bool batSetChargeMa(int) { return false; }
+
 #endif
