@@ -1,9 +1,9 @@
 # TamaPoke -- Fun Pack
 
-[![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
+[![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://lam411-hash.github.io/poke-1.75-v2/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.89-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.90--walk-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -61,23 +61,25 @@ and installed straight from your browser.
 
 ### Steps
 1. **Print the case** from [MakerWorld](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi).
-2. **Install the firmware**: open the **[web installer](https://botero50.github.io/TamaPoke/web/)** in Chrome or Edge on a computer, plug the board in and press **Install TamaPoke**. No Arduino and no drivers.
-3. **Load the sprites** onto the microSD from the same page (Kanto is enough to start), then restart.
+2. **Install the firmware**: open the **[web installer](https://lam411-hash.github.io/poke-1.75-v2/web/)** in Chrome or Edge on a computer, plug the board in and press **Install TamaPoke**. No Arduino and no drivers.
+3. **Load the sprites** onto the microSD from the same page (Kanto is enough to start), then restart. The page
+   downloads them from [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab) on your own computer and converts
+   them for the board, so it needs internet and takes a few minutes per region; this repo does not host them.
 4. **Optional: Wi-Fi.** On the same page, enter your 2.4 GHz network, so the clock sets itself and the sky shows the real weather.
 5. **Assemble** the board into the ball, following the MakerWorld page.
 
 ## 🔄 Updating
 
-On the [installer page](https://botero50.github.io/TamaPoke/web/), press **💾 Back up, then install**, then **Install now** with
+On the [installer page](https://lam411-hash.github.io/poke-1.75-v2/web/), press **💾 Back up, then install**, then **Install now** with
 **"Erase device" unticked**. Your pet, coins and everything it owns carry over. Release notes are on the
-[Releases page](https://github.com/botero50/TamaPoke/releases).
+[Releases page](https://github.com/lam411-hash/poke-1.75-v2/releases).
 
 ## ✨ What the Fun Pack adds
 
 Built on crenberries428's 3.14, all in 8 languages:
 
 - **37 minigames** in six categories: Strength, Speed, Defence, Brain, Fun and Arcade. They get harder as the score climbs.
-- **Every Pokemon arrives in its own habitat** (the free "Default background", 36 painted places: savanna, sea, deep sea, river, lake, sky, cave, volcano, snow and more), plus 10 painted spooky sceneries and 2 Christmas ones (fireworks, a tree with twinkling lights) in the shop. Load "Backgrounds" on the SD card from the web installer.
+- **Every Pokemon arrives in its own habitat** (the free "Default background", 36 painted places: savanna, sea, deep sea, river, lake, sky, cave, volcano, snow and more), plus 10 painted spooky sceneries and 2 Christmas ones (fireworks, a tree with twinkling lights) in the shop. The seven biome landscapes (meadow, beach, forest, volcano, mountain, snow, graveyard) are painted pictures too, with their own moving effects (petals, leaves, fireflies, embers, snow, dust, birds) and dimmed at night; without the pack the drawn scenery stays. The creature walks over the whole ground, sideways and in depth, and gets smaller as it goes towards the horizon. Load "Backgrounds" on the SD card from the web installer.
 - **They just grow up**: no evolve button, a Pokemon evolves by itself when its time comes. A new game starts in One a day, a new egg every day (Settings can change it).
 - **Regions**: Settings has a switch per region, to choose which ones eggs, trips and visitors come from.
 - **Care with real moods**: food (buy a meal right from the food menu), three levels of clean (a quick shower, a sponge game, a bubble bath), **a broom for the poop**, brushing teeth, medicine, colds, stomachaches, boredom and wishes.
@@ -97,12 +99,17 @@ Built on crenberries428's 3.14, all in 8 languages:
 - **Family features**: a homework timer, a math quiz, chores, a piggy bank, an alarm, a diary, and parent limits for bedtime and games.
 - **Events**: birthdays, Easter, summer, Halloween, winter, weekly story quests and daily mail.
 - **Arcade night**: tickets from the games, a prize counter with exclusive prizes, weekly records and bronze/silver/gold badges.
+- **Charge current (watch)**: a Settings page that steps the charger from 100 up to 1000 mA in steps of 100 (1000 mA is the most the charger chip can do; the stock watch battery is 400 mAh, so pick one that suits yours). Until you pick one the chip keeps its own default, 200 mA. Never choose more mA than your battery's mAh: faster charging warms the battery.
+- **Desk mode (on by default)**: Settings > Desk. A TamaPoke that stays plugged in and untouched for 90 seconds shows the standby clock, as always. To keep the pet in view instead, switch *Standby clock* off in Settings: from 6:00 to 20:00 it stays in view with no buttons, on a gentler screen that moves a few pixels every minute so nothing burns in; a touch brings the buttons back. Nothing pops up by itself and a move to learn waits, so it does not distract a class. Nobody has to walk: a game counts as 500 steps, a meal or brushed teeth as 150 and a bath as 300, up to 10,000 a day, so they move the gyms, the routes and the step missions on like real steps. Switch desk mode off on the same page.
+- **Turn screen**: the same Desk page turns the picture 0, 90, 180 or 270 degrees for a stand that needs the cable on another side. Touch and the tilt games turn with it. The watch is not square, so it only turns upside down.
+- **Class mode**: Settings > Class, for a device that children share. No sound at all (not even the alarm, which still shows), and the settings and letting a pet go are locked behind four digits the teacher picks. The same four turn it off; the code is never part of a backup. Forgot it? The installer has an **Unlock class mode** button (or type `CLASS OFF` on the serial console).
+- **Every game cheers it up**: playing any game, even badly, fills the joy ring a little, and a better round fills it more; the Stadium gives joy for silver and bronze too, not only gold.
 
 ## Screens
 
-All shots are straight off the 466x466 round panel, rendered headlessly by the
-emulator (`tools/emu/tamapoke-emu --shot <name>`), so they are exactly what the
-hardware draws.
+All shots are the 2.06 watch layout (410x502 glass), rendered headlessly by the
+emulator with the real animated sprites and the Backgrounds pack from the SD card, so they are what the
+hardware draws. The ball uses the same screens on its round 466x466 panel.
 
 ### The Fun Pack
 
@@ -125,6 +132,20 @@ hardware draws.
 | A room of its own | The kitchen | The beach |
 |---|---|---|
 | <img src="docs/funpack/screens/room.png" width="240"> | <img src="docs/funpack/screens/kitchen.png" width="240"> | <img src="docs/funpack/screens/beach.png" width="240"> |
+
+### Painted biomes (v1.71)
+
+The seven landscapes are painted pictures now, animated (petals, leaves, fireflies, embers, snow, dust, birds) and dimmed at night. The first photo is the real 2.06 watch.
+
+| <img src="docs/funpack/screens/watch_meadow.jpg" width="240"> | <img src="docs/screens/biome_beach_day.png" width="240"> | <img src="docs/screens/biome_forest_day.png" width="240"> |
+|---|---|---|
+| **Meadow, on the watch** | **Beach** | **Forest** |
+| <img src="docs/screens/biome_volcano_day.png" width="240"> | <img src="docs/screens/biome_mountain_day.png" width="240"> | <img src="docs/screens/biome_snow_day.png" width="240"> |
+| **Volcano** | **Mountain** | **Snow** |
+
+| <img src="docs/screens/biome_graveyard_day.png" width="240"> |
+|---|
+| **Graveyard** |
 
 In the emulator the creature is drawn with the built-in sprite; on the ball it is the
 animated one from the microSD.
@@ -216,7 +237,7 @@ way. Same reasoning that makes Hoenn Emerald throughout.
 
 ### Settings
 
-Tap the name, then **Settings**. It is five swipeable pages (Time, Volume, Brightness, Language, About); swipe
+Tap the name, then **Settings**. It is swipeable pages (Time, Volume, Brightness, Language, ... Desk, Class, About); swipe
 left/right to move between them, and the dots show where you are. Only the clock
 needs **OK** to apply; sound, brightness and language take effect the moment you
 touch them.
@@ -251,7 +272,7 @@ touch them.
 Original project: [socquique/TamaPoke](https://github.com/socquique/TamaPoke) by
 Quique Tortosa. Code also taken from the fork
 [DylanPDao/TamaPoke](https://github.com/DylanPDao/TamaPoke) by Dylan Dao.
-UI font: Fredoka (SIL OFL 1.1). Cries: pret/pokered and pret/pokecrystal.
+UI font: Fredoka (SIL OFL 1.1). Cries, avatars and battle backdrops: made for this project.
 All sprites: [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab)
 (community, CC BY-NC). Base stats: [PokéAPI](https://pokeapi.co). Pokémon is a ™ of
 Nintendo / Game Freak / The Pokémon Company. Non-commercial, personal-use project.
@@ -269,5 +290,11 @@ Standby clock and self-care on USB follow ideas from the fork
   ([MakerWorld #839922](https://makerworld.com/es/models/839922-pokeball)),
   licensed **CC BY-NC-SA**, and shared here under the same terms.
 
-This is an unofficial fan project, not affiliated with or endorsed by Nintendo.
+This is an unofficial fan project, not affiliated with or endorsed by Nintendo, Game Freak,
+Creatures or The Pokémon Company. It is free, has no ads or donations, and is made for fun.
+Pokémon names and creatures belong to their owners.
+
+**Rights holders:** if you own something shown or distributed here and want it removed, open an
+issue at <https://github.com/botero50/TamaPoke/issues> titled "Takedown" saying what and where.
+It will be taken down promptly, without argument.
 

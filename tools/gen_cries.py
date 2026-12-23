@@ -1,352 +1,173 @@
 #!/usr/bin/env python3
-"""Real Gen 1 cries: pret/pokered audio/sfx/cry*_1.asm + data/pokemon/cries.asm -> cries.h
+"""Creature cries and avatar jingles, composed for this project -> cries.h
 
     python3 tools/gen_cries.py
 
-A Gen 1 cry is not a recording. It is a three-channel sequence (two pulse
-voices and a noise voice) of `square_note` / `noise_note` commands, and there
-are only ~38 of them. Each species reuses one and bends it with two bytes from
-CryData: a PITCH added to every pulse frequency, and a LENGTH that scales how
-long the pulse notes last. That is why Gen 1 cries sound related.
+Nothing here is taken from any game. A cry is three channels (two pulse voices
+and a noise voice) of notes for gbsynth.cpp, and there are only a few dozen
+BASE cries; every species reuses one and bends it with two numbers, a PITCH added
+to every pulse frequency and a TEMPO that scales how long the pulse notes last
+(256 = as written). Neighbouring dex numbers share a base and differ in pitch and
+tempo, so an evolution line sounds related.
 
-Three things that are easy to get wrong, all read from audio/engine_1.asm:
+The same tables also hold eight short jingles, one per player avatar, played with
+the pseudo dex number CRY_AVATAR_DEX + avatar (see cry.cpp). They are the last
+eight bases and are never chosen for a species.
 
-  * CryData is indexed by the INTERNAL species id (Rhydon is 1), not by dex
-    number. data/pokemon/dex_order.asm maps one to the other.
-  * Pitch is added to the LOW byte of the 11-bit frequency with a carry into the
-    high byte -- i.e. freq + pitch, unsigned, wrapped to 11 bits.
-  * Length: pulse note delay = frames * (length + 0x80) / 256. 0x80 is "as
-    written". The noise channel ignores the modifier entirely.
-
-Duration of one frame is 1/59.73 s. The duty_cycle_pattern rotates through four
-duties every frame on hardware; only the first is kept here, which is judged by
-ear (`--wav --demo cry`), like the music.
-
-Gen 2 (152-251) comes from pret/pokecrystal the same way, via gen2(): Crystal's
-cries are the same square_note / noise_note vocabulary, but each of the 251
-species has its OWN sequence (written with sound_loop / sound_call / sound_jump,
-which the interpreter in run_channel() flattens), and the modifiers are 16-bit:
-pitch is added to every pulse frequency, length is the channel TEMPO (256 = as
-written; Gen 1's byte is stored here as length + 0x80 so one formula serves
-both). A channel that says `pitch_offset N` REPLACES the species pitch with N.
-`pitch_sweep` has no equivalent in gbsynth and is ignored.
-
-Gen 3+ are sampled audio, not note data, and are NOT handled here.
-
-Source: Nintendo / Game Freak / Creatures, via the pokered disassembly.
+Frequencies are written in Hz and converted to the Game Boy 11-bit register.
+Duration of one frame is 1/59.73 s.
 """
 import os
-import re
-import subprocess
-import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'cries.h')
-RAW = 'https://raw.githubusercontent.com/pret/pokered/master/'
 
-KANTO = 151
-JOHTO_END = 251
-RAW2 = 'https://raw.githubusercontent.com/pret/pokecrystal/master/'
+CRY_DEX = 251
+AVATAR_DEX = 1000
 
 
-def fetch(path, raw=None):
-    r = subprocess.run(['curl', '-fsSL', (raw or RAW) + path], capture_output=True)
-    if r.returncode != 0:
-        raise SystemExit('fetch failed: ' + path)
-    return r.stdout.decode('utf-8', 'replace')
+def reg(hz):
+    return max(1, min(2047, int(round(2048 - 131072.0 / hz))))
 
 
-def noise_period(nr43):
-    """Noise register -> samples between shift-register clocks at 16 kHz."""
-    s = (nr43 >> 4) & 15
-    r = nr43 & 7
-    div = 0.5 if r == 0 else float(r)
-    hz = 524288.0 / div / (2 ** (s + 1))
-    return max(1, min(255, int(round(16000.0 / hz))))
+def pn(hz, frames, vol=14, duty=2, env=-1, per=2):
+    return (reg(hz), duty, vol, env, per, frames)
 
 
-def parse_channel(text, label):
-    """-> [(freq, duty, vol, envDir, envPeriod, frames)] for one channel."""
-    # a channel ends at sound_ret, or runs into the next label (cry 02's Ch6)
-    m = re.search(re.escape(label) + r':\n(.*?)(?:sound_ret|\n\w+:)', text, re.S)
-    if not m:
-        return None
-    duty = 2
+def nz(period, frames, vol=10, env=-1, per=3):
+    return (period, 2, vol, env, per, frames)
+
+
+# --- base cries: (pulse 1, pulse 2, noise); pulse 2 is a detuned echo of pulse 1 -----------------
+def contour(points, duty, vol=14):
+    """points: [(hz, frames)] -> one pulse channel with a fading volume."""
     out = []
-    for line in m.group(1).splitlines():
-        line = line.split(';')[0].strip()
-        if not line:
-            continue
-        if line.startswith('sound_loop'):
-            # `sound_loop N, label` plays the channel N times in all
-            out = out * int(line.split()[1].rstrip(','))
-        elif line.startswith('duty_cycle_pattern'):
-            duty = int(line.split()[1].rstrip(',')) & 3
-        elif line.startswith('duty_cycle'):
-            duty = int(line.split()[1]) & 3
-        elif line.startswith('square_note') or line.startswith('noise_note'):
-            a = [int(x) for x in re.findall(r'-?\d+', line)]
-            length, vol, fade, freq = a
-            if fade < 0:
-                d, per = 1, -fade
-            else:
-                d, per = -1, fade
-            if per == 0:
-                d = 0
-            if line.startswith('noise_note'):
-                freq = noise_period(freq)
-            out.append((freq, duty, vol, d, per, length + 1))
-        else:
-            raise SystemExit('unhandled command in %s: %s' % (label, line))
+    for i, (hz, fr) in enumerate(points):
+        out.append(pn(hz, fr, max(4, vol - i * 1), duty, -1, 2 + (i % 3)))
     return out
 
 
-def parse_event(line, label):
-    a = [int(x) for x in re.findall(r'-?\d+', line)]
-    length, vol, fade, freq = a
-    if fade < 0:
-        d, per = 1, -fade
-    else:
-        d, per = -1, fade
-    if per == 0:
-        d = 0
-    return length, vol, d, per, freq
-
-
-def run_channel(lines, labels, start, name):
-    """Interpret one Crystal cry channel -> (events, pitch_override or -1).
-
-    sound_loop N, L plays the body N times in all; sound_call runs a subroutine
-    and returns; sound_jump ends this path; sound_ret ends the channel (or
-    returns from a call). Local .labels belong to the preceding global label.
-    """
+def echo(ch, detune=0.985, duty=1, drop=3):
     out = []
-    duty = 2
-    override = -1
-    ip = start
-    stack = []
-    counters = {}
-    steps = 0
-    while True:
-        steps += 1
-        if steps > 20000:
-            raise SystemExit('runaway channel ' + name)
-        if ip >= len(lines):
-            break
-        scope, line = lines[ip]
-        ip += 1
-        if not line or line.endswith(':'):
-            continue
-        cmd = line.split()[0]
-        arg = line[len(cmd):].strip()
-        if cmd == 'sound_ret':
-            if stack:
-                ip = stack.pop()
-                continue
-            break
-        elif cmd == 'sound_loop':
-            n, lab = [x.strip() for x in arg.split(',')]
-            n = int(n)
-            if n == 0:
-                raise SystemExit('infinite loop in ' + name)
-            key = ip
-            c = counters.get(key, n) - 1
-            if c > 0:
-                counters[key] = c
-                ip = labels[lab if not lab.startswith('.') else scope + lab]
-            else:
-                counters.pop(key, None)
-        elif cmd == 'sound_call':
-            stack.append(ip)
-            ip = labels[arg if not arg.startswith('.') else scope + arg]
-        elif cmd == 'sound_jump':
-            ip = labels[arg if not arg.startswith('.') else scope + arg]
-        elif cmd == 'duty_cycle_pattern':
-            duty = int(arg.split(',')[0]) & 3
-        elif cmd == 'duty_cycle':
-            duty = int(arg) & 3
-        elif cmd == 'pitch_offset':
-            override = int(arg)
-        elif cmd == 'pitch_sweep':
-            pass                       # no hardware sweep in gbsynth
-        elif cmd in ('square_note', 'noise_note'):
-            length, vol, d, per, freq = parse_event(line, name)
-            if cmd == 'noise_note':
-                freq = noise_period(freq)
-            out.append((freq, duty, vol, d, per, length + 1))
-        else:
-            raise SystemExit('unhandled command in %s: %s' % (name, line))
-    return out, override
+    for (f, d, v, e, p, fr) in ch:
+        hz = 131072.0 / (2048 - f) * detune
+        out.append((reg(hz), duty, max(3, v - drop), e, p, fr))
+    return out
 
 
-def gen2():
-    """Johto: -> (bases, mons). bases[i] = (chans[3], overrides[2]); mons[dex] = (i, pitch, tempo)."""
-    text = fetch('audio/cries.asm', RAW2)
-    lines = []          # (global scope label, stripped line)
-    labels = {}
-    scope = ''
-    for raw in text.splitlines():
-        ln = raw.split(';')[0].strip()
-        if ln.endswith(':') and not ln.startswith('.'):
-            scope = ln[:-1]
-            labels[scope] = len(lines)
-        elif ln.endswith(':'):
-            labels[scope + ln[:-1]] = len(lines)
-        lines.append((scope, ln))
-    # cry headers: which channel labels each cry uses
-    headers = {}
-    cur = None
-    for sc, ln in lines:
-        if re.fullmatch(r'Cry_\w+:', ln):
-            cur = ln[:-1]
-            headers[cur] = {}
-        elif cur and ln.startswith('channel '):
-            m = re.match(r'channel (\d+), (\S+)', ln)
-            headers[cur][int(m.group(1))] = m.group(2)
-        elif ln and not ln.startswith('channel') and not ln.startswith('Cry_'):
-            cur = None if not ln.startswith('channel_count') else cur
-    # CRY_* constant order == Cries pointer order
-    consts = re.findall(r'const (CRY_\w+)', fetch('constants/cry_constants.asm', RAW2))
-    ptrs = re.findall(r'dba (Cry_\w+)', fetch('audio/cry_pointers.asm', RAW2))
-    if len(consts) != len(ptrs):
-        raise SystemExit('cry constants (%d) and pointers (%d) disagree' % (len(consts), len(ptrs)))
-    cry_label = dict(zip(consts, ptrs))
-    cry_index = {c: i for i, c in enumerate(consts)}
-    rows = re.findall(r'mon_cry (CRY_\w+),\s*(-?\d+),\s*(\d+)',
-                      fetch('data/pokemon/cries.asm', RAW2))[:JOHTO_END]
-    if len(rows) != JOHTO_END:
-        raise SystemExit('expected %d PokemonCries rows, got %d' % (JOHTO_END, len(rows)))
-    bases, base_of, mons = [], {}, {}
-    for dex, (const, pitch, tempo) in enumerate(rows, 1):
-        if dex <= KANTO:
-            continue                  # Gen 1 stays on pokered's cries
-        if const not in base_of:
-            lab = cry_label[const]
-            chans = [[], [], []]
-            ov = [-1, -1]
-            for ch, slot in ((5, 0), (6, 1), (8, 2)):
-                if ch in headers[lab]:
-                    ev, o = run_channel(lines, labels, labels[headers[lab][ch]], headers[lab][ch])
-                    chans[slot] = ev
-                    if slot < 2:
-                        ov[slot] = o
-            base_of[const] = len(bases)
-            bases.append((chans, ov))
-        mons[dex] = (base_of[const], int(pitch), int(tempo))
-    return bases, mons
+BASES = {}
+
+
+def add(name, points, duty, noise=None, detune=0.985, vol=14):
+    p1 = contour(points, duty, vol)
+    BASES[name] = (p1, echo(p1, detune, (duty + 1) % 4), noise or [])
+
+
+add('rise',     [(300, 5), (380, 6), (470, 8), (520, 7)], 2, [nz(2, 6, 9)])
+add('fall',     [(560, 5), (470, 6), (380, 8), (300, 7)], 2, [nz(3, 6, 9)])
+add('chirp',    [(620, 3), (800, 3), (620, 3), (800, 5)], 0)
+add('squeak',   [(900, 3), (1100, 4), (900, 3)], 0, vol=13)
+add('howl',     [(280, 6), (360, 10), (440, 14), (400, 12), (320, 10)], 2, [nz(4, 12, 7, -1, 5)])
+add('growl',    [(120, 6), (150, 6), (110, 8), (140, 6), (100, 9)], 1, [nz(6, 14, 13, -1, 2), nz(8, 10, 12, -1, 3)], 0.97)
+add('wobble',   [(420, 4), (480, 4), (420, 4), (480, 4), (420, 4), (480, 4), (400, 6)], 2)
+add('stutter',  [(500, 3), (500, 3), (500, 3), (620, 4), (500, 6)], 3, [nz(1, 4, 8)])
+add('bellow',   [(200, 8), (230, 10), (200, 12), (170, 10)], 1, [nz(5, 18, 12, -1, 4)], 0.98)
+add('twitter',  [(700, 2), (880, 2), (740, 2), (940, 2), (780, 2), (1000, 3), (800, 4)], 0, vol=12)
+add('moan',     [(340, 10), (320, 8), (290, 10), (250, 14)], 3, [], 0.99, 12)
+add('yip',      [(520, 3), (780, 5), (650, 7)], 2, [nz(2, 4, 8)])
+add('roar',     [(180, 5), (260, 6), (220, 8), (300, 6), (200, 12)], 1, [nz(3, 12, 14, -1, 2), nz(5, 12, 12, -1, 4)], 0.96)
+add('purr',     [(260, 3), (290, 3), (260, 3), (290, 3), (260, 3), (290, 3), (260, 3), (290, 6)], 3, [nz(7, 20, 6, -1, 5)])
+add('hiss',     [(600, 4), (560, 4)], 0, [nz(1, 22, 12, -1, 5)], vol=9)
+add('whistle',  [(480, 4), (600, 6), (720, 8), (840, 10)], 2, vol=13)
+add('ripple',   [(380, 2), (450, 2), (520, 2), (450, 2), (380, 2), (450, 2), (520, 2), (600, 4)], 0)
+add('thud',     [(150, 3), (130, 5)], 1, [nz(6, 6, 14, -1, 1), nz(4, 12, 13, -1, 4)], 0.97, 15)
+add('call',     [(440, 8), (440, 3), (590, 12)], 2, [], 0.99)
+add('buzz',     [(330, 2), (350, 2), (330, 2), (350, 2), (330, 2), (350, 2), (330, 2), (350, 2)], 3, [nz(1, 10, 6)])
+add('trill',    [(660, 2), (740, 2), (660, 2), (740, 2), (660, 2), (740, 2), (900, 6)], 1, vol=12)
+add('boom',     [(110, 4), (190, 6), (130, 10)], 1, [nz(8, 16, 15, -1, 3)], 0.96)
+add('sigh',     [(520, 4), (500, 8), (440, 10), (360, 12)], 2, [], 0.99, 11)
+add('pop',      [(420, 2), (840, 4)], 0, [nz(1, 3, 12, -1, 1)])
+
+BASE_NAMES = list(BASES)
+
+# --- avatar jingles: bright and short, one distinct tune each -----------------------------------
+N = {'C4': 262, 'D4': 294, 'E4': 330, 'F4': 349, 'G4': 392, 'A4': 440, 'B4': 494, 'C5': 523, 'D5': 587,
+     'E5': 659, 'F5': 698, 'G5': 784, 'A5': 880, 'B5': 988, 'C6': 1047, 'E6': 1319, 'G3': 196, 'C3': 131}
+
+
+def tune(notes, duty, vol=14, detune=None, bass=None):
+    p1 = [pn(N[n], fr, vol, duty, -1, 2) for n, fr in notes]
+    p2 = []
+    if bass:
+        p2 = [pn(N[n], fr, vol - 3, 1, -1, 3) for n, fr in bass]
+    return (p1, p2, [])
+
+
+JINGLES = [
+    ('EXPLORER', tune([('C5', 5), ('E5', 5), ('G5', 5), ('C6', 12)], 2, 14, bass=[('C4', 10), ('G3', 15)])),
+    ('SKATER',   tune([('E5', 3), ('G5', 3), ('E5', 3), ('A5', 3), ('G5', 3), ('C6', 10)], 0, 13)),
+    ('BRAID',    tune([('G5', 4), ('B5', 4), ('D5', 4), ('G5', 4), ('B5', 12)], 2, 12, bass=[('G3', 12), ('D4', 12)])),
+    ('SPORTY',   tune([('G4', 6), ('G4', 3), ('C5', 6), ('E5', 14)], 1, 15, bass=[('C4', 9), ('C4', 3), ('E4', 18)])),
+    ('SCHOLAR',  tune([('D5', 6), ('F5', 6), ('A5', 14)], 2, 13, bass=[('D4', 12), ('A4', 14)])),
+    ('CAMPER',   tune([('C4', 8), ('E4', 8), ('G4', 8), ('E4', 6), ('C5', 12)], 3, 13, bass=[('C3', 20), ('G3', 22)])),
+    ('CAPTAIN',  tune([('G4', 5), ('G4', 3), ('C5', 5), ('E5', 5), ('G5', 14)], 1, 15, bass=[('C4', 8), ('E4', 5), ('G4', 20)])),
+    ('KID',      tune([('C6', 2), ('E6', 2), ('C6', 2), ('E6', 2), ('C6', 2), ('G5', 4), ('C6', 8)], 0, 12)),
+]
+
+# --- which base, pitch and tempo a species gets ---------------------------------------------------
+def species(dex):
+    line = (dex - 1) // 3                       # neighbours usually share an evolution line
+    step = (dex - 1) % 3
+    base = (line * 7 + line // 5) % len(BASE_NAMES)
+    shift = ((line * 53) % 260) - 130           # each line sits at its own height
+    pitch = shift + (2 - step) * 70             # younger forms squeak higher, evolved forms are deeper
+    tempo = 190 + ((line * 29) % 90) + step * 55  # and longer-winded
+    return base, pitch, tempo
+
+
+def emit_array(name, ch):
+    L = ['static const CryNote %s[%d] = {' % (name, len(ch))]
+    for (f, d, v, e, p, fr) in ch:
+        L.append('  { %d, %d, %d, %d, %d, %d },' % (f, d, v, e, p, fr))
+    L.append('};')
+    L.append('')
+    return L
 
 
 def main():
-    # internal id (1-based) -> dex number
-    consts = fetch('constants/pokedex_constants.asm')
-    dexnum = {}
-    for name, n in re.findall(r'const (DEX_\w+)\s*;\s*(\d+)', consts):
-        dexnum[name] = int(n)
-    order = re.findall(r'db (DEX_\w+|0)\b', fetch('data/pokemon/dex_order.asm'))
-    crydata = fetch('data/pokemon/cries.asm').split('CryData::')[1]
-    rows = re.findall(r'mon_cry SFX_CRY_([0-9A-F]+), \$([0-9A-F]+), \$([0-9A-F]+)',
-                      crydata)
-    if len(order) != len(rows):
-        raise SystemExit('dex_order (%d) and CryData (%d) disagree'
-                         % (len(order), len(rows)))
-
-    table = {}          # dex -> (base, pitch, length)
-    for dexname, (base, pitch, length) in zip(order, rows):
-        if dexname == '0':
-            continue
-        table[dexnum[dexname]] = (int(base, 16), int(pitch, 16), int(length, 16))
-    missing = [d for d in range(1, KANTO + 1) if d not in table]
-    if missing:
-        raise SystemExit('no cry for dex %s' % missing)
-
-    bases = sorted({b for b, _, _ in table.values()})
-    seqs = {}
-    for b in bases:
-        txt = fetch('audio/sfx/cry%02x_1.asm' % b)
-        chans = []
-        for ch in (5, 6, 8):
-            ev = parse_channel(txt, 'SFX_Cry%02X_1_Ch%d' % (b, ch))
-            chans.append(ev or [])
-        seqs[b] = chans
-        sys.stderr.write('cry %02x: %s events\n' % (b, [len(c) for c in chans]))
-
-    g2bases, g2mons = gen2()
-    g2ofs = max(bases) + 1               # Gen 2 bases are appended after Gen 1's
-    sys.stderr.write('gen2: %d base cries for %d species\n' % (len(g2bases), len(g2mons)))
-
-    L = ['// GENERATED by tools/gen_cries.py from pret/pokered and pret/pokecrystal - do not edit',
+    L = ['// GENERATED by tools/gen_cries.py - do not edit',
          '#pragma once', '#include <stdint.h>', '',
-         '// Real Gen 1 and Gen 2 cries, as note events for gbsynth.cpp.',
-         '// Nintendo / Game Freak / Creatures -- see CREDITS.md.', '',
+         '// Cries and avatar jingles composed for this project, as note events for gbsynth.cpp.', '',
          'struct CryNote {',
          '  uint16_t freq;     // pulse: Game Boy frequency register; noise: samples per LFSR clock',
-         '  uint8_t duty;',
-         '  uint8_t vol;',
-         '  int8_t envDir;',
-         '  uint8_t envPeriod;',
+         '  uint8_t duty;', '  uint8_t vol;', '  int8_t envDir;', '  uint8_t envPeriod;',
          '  uint8_t frames;    // length in 1/59.73 s, before the species length modifier',
          '};', '']
-    names = {}
-    for b in bases:
-        for i, ch in enumerate(seqs[b]):
-            n = 'CRY_%02X_%s' % (b, 'PQN'[i])
-            names[(b, i)] = n
-            if ch:
-                L.append('static const CryNote %s[%d] = {' % (n, len(ch)))
-                for e in ch:
-                    L.append('  { %d, %d, %d, %d, %d, %d },' % e)
-                L.append('};')
-            L.append('')
-    for k, (chans, ov) in enumerate(g2bases):
-        for i, ch in enumerate(chans):
-            n = 'CRY_G2_%02d_%s' % (k, 'PQN'[i])
-            names[(g2ofs + k, i)] = n
-            if ch:
-                L.append('static const CryNote %s[%d] = {' % (n, len(ch)))
-                for e in ch:
-                    L.append('  { %d, %d, %d, %d, %d, %d },' % e)
-                L.append('};')
-            L.append('')
-    L.append('struct CryBase {')
-    L.append('  const CryNote *p1; uint8_t n1;')
-    L.append('  const CryNote *p2; uint8_t n2;')
-    L.append('  const CryNote *nz; uint8_t nn;')
-    L.append('  int16_t set1, set2;   // -1, or a pitch that REPLACES the species pitch (pitch_offset)')
+    allb = [(n, BASES[n]) for n in BASE_NAMES] + [('AV_' + n, t) for n, t in JINGLES]
+    for i, (n, (p1, p2, nn)) in enumerate(allb):
+        L += emit_array('CRY_%02d_P' % i, p1)
+        if p2: L += emit_array('CRY_%02d_Q' % i, p2)
+        if nn: L += emit_array('CRY_%02d_N' % i, nn)
+    L += ['struct CryBase {', '  const CryNote *p1; uint8_t n1;', '  const CryNote *p2; uint8_t n2;',
+          '  const CryNote *nz; uint8_t nn;',
+          '  int16_t set1, set2;   // -1, or a pitch that REPLACES the species pitch (pitch_offset)', '};',
+          '#define CRY_BASES %d' % len(allb),
+          '#define CRY_AVATARS %d' % len(JINGLES),
+          '#define CRY_AVATAR_DEX %d   // the pseudo dex number of avatar 0' % AVATAR_DEX,
+          'static const CryBase CRY_BASE_TBL[CRY_BASES] = {']
+    for i, (n, (p1, p2, nn)) in enumerate(allb):
+        L.append('  { CRY_%02d_P, %d, %s, %d, %s, %d, -1, -1 },  // %s' % (
+            i, len(p1), ('CRY_%02d_Q' % i) if p2 else 'nullptr', len(p2),
+            ('CRY_%02d_N' % i) if nn else 'nullptr', len(nn), n))
+    L += ['};', '', 'struct CryMon { uint16_t base; int16_t pitch; uint16_t tempo; };',
+          '#define CRY_DEX %d' % CRY_DEX, '// indexed by dex - 1', 'static const CryMon CRY_MON[CRY_DEX] = {']
+    for d in range(1, CRY_DEX + 1):
+        b, p, t = species(d)
+        L.append('  { %d, %d, %d },' % (b, p, t))
     L.append('};')
-    L.append('#define CRY_BASES %d' % (g2ofs + len(g2bases)))
-    L.append('static const CryBase CRY_BASE_TBL[CRY_BASES] = {')
-    for b in range(g2ofs + len(g2bases)):
-        if b < g2ofs and b not in seqs:
-            L.append('  { nullptr, 0, nullptr, 0, nullptr, 0, -1, -1 },')
-            continue
-        parts = []
-        chs = seqs[b] if b < g2ofs else g2bases[b - g2ofs][0]
-        ov = [-1, -1] if b < g2ofs else g2bases[b - g2ofs][1]
-        for i in range(3):
-            n = names[(b, i)]
-            c = len(chs[i])
-            parts.append('%s, %d' % (n if c else 'nullptr', c))
-        L.append('  { %s, %d, %d },' % (', '.join(parts), ov[0], ov[1]))
-    L.append('};')
-    L.append('')
-    L.append('// pitch is signed (Crystal stores it that way); tempo is the pulse note-length scale,')
-    L.append('// 256 = as written. Gen 1 rows hold length + 0x80 so one formula serves both.')
-    L.append('struct CryMon { uint16_t base; int16_t pitch; uint16_t tempo; };')
-    L.append('#define CRY_DEX %d' % JOHTO_END)
-    L.append('// indexed by dex - 1')
-    L.append('static const CryMon CRY_MON[CRY_DEX] = {')
-    for d in range(1, JOHTO_END + 1):
-        if d <= KANTO:
-            b, p, l = table[d]
-            L.append('  { %d, %d, %d },' % (b, p, l + 0x80))
-        else:
-            b, p, t = g2mons[d]
-            L.append('  { %d, %d, %d },' % (g2ofs + b, p, t))
-    L.append('};')
-    L.append('')
-    open(OUT, 'w').write('\n'.join(L))
-    sys.stderr.write('wrote %s (%d species, %d+%d base cries)\n'
-                     % (os.path.normpath(OUT), JOHTO_END, len(bases), len(g2bases)))
+    with open(OUT, 'w', newline='\n') as f:
+        f.write('\n'.join(L) + '\n')
+    print('wrote', os.path.normpath(OUT), len(BASE_NAMES), 'base cries,', len(JINGLES), 'jingles')
 
 
 if __name__ == '__main__':

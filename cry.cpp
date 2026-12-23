@@ -1,10 +1,17 @@
 #include "cry.h"
 #include "cries.h"
 
+static bool baseHasNotes(uint16_t b) {
+  return b < CRY_BASES && (CRY_BASE_TBL[b].n1 || CRY_BASE_TBL[b].n2 || CRY_BASE_TBL[b].nn);
+}
+
+// The avatar jingles are the last CRY_AVATARS bases, asked for as the pseudo dex
+// number CRY_AVATAR_DEX + avatar.
+static bool isAvatar(int16_t dex) { return dex >= CRY_AVATAR_DEX && dex < CRY_AVATAR_DEX + CRY_AVATARS; }
+
 bool cryHas(int16_t dex) {
-  return dex >= 1 && dex <= CRY_DEX && CRY_MON[dex - 1].base < CRY_BASES &&
-         (CRY_BASE_TBL[CRY_MON[dex - 1].base].n1 || CRY_BASE_TBL[CRY_MON[dex - 1].base].n2 ||
-          CRY_BASE_TBL[CRY_MON[dex - 1].base].nn);
+  if (isAvatar(dex)) return baseHasNotes((uint16_t)(CRY_BASES - CRY_AVATARS + (dex - CRY_AVATAR_DEX)));
+  return dex >= 1 && dex <= CRY_DEX && baseHasNotes(CRY_MON[dex - 1].base);
 }
 
 // One hardware frame is 1/59.73 s. The pulse channels' note length is scaled by
@@ -17,7 +24,9 @@ static uint32_t frameMs(uint8_t frames, uint16_t tempo) {
 bool CryPlayer::begin(int16_t dex) {
   active = false;
   if (!cryHas(dex)) return false;
-  const CryMon &m = CRY_MON[dex - 1];
+  CryMon m = { 0, 0, 256 };
+  if (isAvatar(dex)) m.base = (uint16_t)(CRY_BASES - CRY_AVATARS + (dex - CRY_AVATAR_DEX));
+  else m = CRY_MON[dex - 1];
   const CryBase &b = CRY_BASE_TBL[m.base];
   seq[0] = b.p1; n[0] = b.n1;
   seq[1] = b.p2; n[1] = b.n2;

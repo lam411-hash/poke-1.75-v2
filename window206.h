@@ -8,8 +8,8 @@
 static inline int winX0(int cw, int pw) { return (cw - pw) / 2; }   // first canvas column shown
 static inline int winY0(int ch, int ph) { return (ph - ch) / 2; }   // glass row of canvas row 0
 
-// Copies the window of the canvas into a pw x ph glass buffer. The bars above and below repeat
-// the canvas' first and last row, so a plain page background carries on to the glass edge.
+// Copies the window of the canvas into a pw x ph glass buffer. The bars above and below mirror the canvas'
+// rows next to them, so a plain page background carries on to the glass edge and a picture carries on too.
 static inline void winCrop(const uint16_t *canvas, int cw, int ch, uint16_t *glass, int pw, int ph) {
   const int x0 = winX0(cw, pw), y0 = winY0(ch, ph);
   for (int y = 0; y < ch; y++) {
@@ -18,9 +18,9 @@ static inline void winCrop(const uint16_t *canvas, int cw, int ch, uint16_t *gla
     memcpy(glass + (size_t)gy * pw, canvas + (size_t)y * cw + x0, (size_t)pw * 2);
   }
   for (int gy = 0; gy < y0 && gy < ph; gy++)
-    memcpy(glass + (size_t)gy * pw, canvas + x0, (size_t)pw * 2);
+    memcpy(glass + (size_t)gy * pw, canvas + (size_t)(y0 - 1 - gy) * cw + x0, (size_t)pw * 2);
   for (int gy = y0 + ch; gy < ph; gy++)
-    memcpy(glass + (size_t)gy * pw, canvas + (size_t)(ch - 1) * cw + x0, (size_t)pw * 2);
+    memcpy(glass + (size_t)gy * pw, canvas + (size_t)(ch - 1 - (gy - y0 - ch)) * cw + x0, (size_t)pw * 2);
 }
 
 // A touch on the glass -> canvas coordinates. False when it is in a black bar or off the glass.

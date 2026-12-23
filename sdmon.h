@@ -30,6 +30,11 @@ struct SceneRun { uint16_t y, x, n; uint8_t group, pad; };
 #define PIC_HAB_FIRST 10
 #define PIC_HAB_END 46
 #define PIC_XMAS 46
+// 48..54: the seven drawn biomes painted as pictures (/mons/bio0.bin .. bio6.bin, tools/make_biome_pictures.py), one
+// per Biome in the enum's order. They stand in for the drawn scenery when the card has them, daylight dimmed at night.
+#define PIC_BIO_FIRST 48
+#define PIC_BIO_COUNT 7
+static inline bool picIsBiome(uint8_t k) { return k >= PIC_BIO_FIRST && k < PIC_BIO_FIRST + PIC_BIO_COUNT; }
 static inline bool picIsHabitat(uint8_t k) { return k >= PIC_HAB_FIRST && k < PIC_HAB_END; }
 static inline uint8_t picFile(uint8_t k) { return k < PIC_HAB_FIRST ? k : k < PIC_HAB_END ? (uint8_t)(k - PIC_HAB_FIRST) : (uint8_t)(10 + k - PIC_XMAS); }
 static inline uint8_t picOfPainted(uint8_t p) { return p < 10 ? p : (uint8_t)(PIC_XMAS + p - 10); }   // painted scenery number -> picture

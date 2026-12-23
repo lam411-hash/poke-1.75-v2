@@ -2,6 +2,7 @@
 // TPK2/TPTH parser, just reading from a directory instead of the SD card.
 #include "Arduino.h"
 #include "sdmon.h"
+#include "scenetrim.h"
 #include "rtcbat.h"
 #include "imu.h"
 #include "audio.h"
@@ -150,6 +151,9 @@ int g_emuBatPct = 87;   // tests set it
 int batPercent() { return g_emuBatPct; }
 int batSmoothMv() { return 3950; }
 bool batCharging() { return false; }
+int g_emuChargeMa = 200;   // the stubbed PMU's charge current
+int batChargeMa() { return g_emuChargeMa; }
+bool batSetChargeMa(int ma) { if (ma < 100 || ma > 1000 || ma % 100) return false; g_emuChargeMa = ma; return true; }
 int batLogCount() { return 0; }
 bool batLogGet(int, uint16_t *, uint16_t *, uint8_t *, uint8_t *, uint8_t *, uint8_t *) { return false; }
 bool g_emuUsb = false;   // tests set it: the standby clock and self-care need USB power
@@ -178,7 +182,7 @@ uint32_t imuDroppedCount() { return 0; }
 void audioBegin() {}
 uint8_t g_emuLastSfx = 255; int g_emuSfxCount = 0;
 void sfxPlay(uint8_t id) { g_emuLastSfx = id; g_emuSfxCount++; }
-__attribute__((weak)) bool cryHas(int16_t d) { return d >= 1 && d <= 251; }   // Kanto and Johto only, like cries.h
+__attribute__((weak)) bool cryHas(int16_t d) { return (d >= 1 && d <= 251) || (d >= 1000 && d < 1008); }   // Kanto and Johto only, like cries.h; weak: the emulator links the real cry.cpp
 void audioSetQuiet(bool) {}
 // remembers the last request so tests can see which creature was asked to cry
 int16_t g_emuLastCry = 0; int g_emuCryCount = 0;
@@ -281,13 +285,14 @@ uint16_t *albumBuffer() { static std::vector<uint16_t> b(ALBUM_W * ALBUM_W); ret
 // ---------- the painted pictures (the real loader is in sdmon.cpp) ----------
 // Looked for next to the sprites first, then in build/habitats (tools/pack_habitats.py).
 bool PaintedScene::load(uint8_t k, bool atNight) {
-  const bool hab = picIsHabitat(k);
+  const bool hab = picIsHabitat(k) || picIsBiome(k);
   if (!hab) atNight = false;
   if (id == (int8_t)k && night == atNight) return true;
   if (missing == (int8_t)k) return false;
   unload();
   char name[20];
-  snprintf(name, sizeof(name), "%s%02u.bin", hab ? "hab" : "scn", (unsigned)picFile(k));
+  if (picIsBiome(k)) snprintf(name, sizeof(name), "bio%u.bin", (unsigned)(k - PIC_BIO_FIRST));
+  else snprintf(name, sizeof(name), "%s%02u.bin", hab ? "hab" : "scn", (unsigned)picFile(k));
   uint32_t size = 0;
   uint8_t *b = slurp(g_spriteDir + "/" + name, &size);
   if (!b) b = slurp(g_spriteDir + "/../../../build/habitats/" + name, &size);
@@ -300,6 +305,7 @@ bool PaintedScene::load(uint8_t k, bool atNight) {
   if (nr) memcpy(runs, b + 10, rb);
   memcpy(px, b + 10 + rb, pb);
   free(b);
+  sceneTrimMargins(px, ww, hh);
   if (atNight)
     for (size_t i = 0; i < (size_t)ww * hh; i++) {
       const uint16_t c = px[i], r = (c >> 11) & 31, g = (c >> 5) & 63, bl = c & 31;

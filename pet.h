@@ -1348,6 +1348,8 @@ public:
   // A date behind the step day is a wrong clock, not a new day: today stays today.
   uint32_t stepsToday() const { return stepDay >= today() ? stepCount : 0; }
   void addSteps(uint32_t n);
+  void deskMove(uint32_t worth);        // desk mode (desk.h): care and games count as steps, up to the goal
+  bool deskMode = false;                // set by the sketch from its setting
   void saveSteps();                           // just the step values, for use while walking
   // Prizes for all the steps ever walked (phase 40).
   uint8_t walkPrize = 0;                      // how many have been paid

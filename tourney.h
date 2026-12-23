@@ -192,6 +192,8 @@ static inline uint8_t playerPlace(float me, float a, float b, bool lowerWins) {
 #define TOUR_COINS_BRONZE 5
 #define TOUR_DAILY_BONUS 20
 #define TOUR_JOY_GOLD 10
+#define TOUR_JOY_SILVER 7       // taking part is fun too
+#define TOUR_JOY_BRONZE 5
 static inline uint16_t tourCoins(uint8_t place) {
   return place == 1 ? TOUR_COINS_GOLD : place == 2 ? TOUR_COINS_SILVER : TOUR_COINS_BRONZE;
 }

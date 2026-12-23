@@ -26,12 +26,12 @@ int main(){
   for (int y = 0; y < PH; y++) for (int x = 0; x < PW; x++) {
     uint16_t g = glass[y * PW + x];
     int cy = y - 18;
-    if (cy < 0) { if (g != canvas[0 * CW + x + 28]) barsOk = false; }               // top bar repeats row 0
-    else if (cy >= CH) { if (g != canvas[(CH - 1) * CW + x + 28]) barsOk = false; }  // bottom bar repeats the last row
+    if (cy < 0) { if (g != canvas[(-1 - cy) * CW + x + 28]) barsOk = false; }               // top bar mirrors rows 0, 1, 2...
+    else if (cy >= CH) { if (g != canvas[(CH - 1 - (cy - CH)) * CW + x + 28]) barsOk = false; }  // bottom bar mirrors the last rows
     else if (g != canvas[cy * CW + x + 28]) rowsOk = false;
   }
   ck(rowsOk, "glass row y shows canvas row y-18, columns 28..437");
-  ck(barsOk, "the 18-row bars repeat the first and last canvas row");
+  ck(barsOk, "the 18-row bars mirror the first and last canvas rows");
   ck(glass[18 * PW + 0] == canvas[0 * CW + 28] && glass[(18 + 465) * PW + 409] == canvas[465 * CW + 437], "first and last visible pixels");
 
   // touch: glass -> canvas

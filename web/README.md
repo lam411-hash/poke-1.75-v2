@@ -18,11 +18,13 @@ same one as `tools/send_sd.py`).
 - `firmware/tamapoke.bin` — the same four merged into one image for flashing a
   **blank** board from the command line. Not in the manifest, because installing
   it over an existing game erases the pet.
-- `sprites-kanto.pak`, `sprites-johto.pak`, `sprites-hoenn.pak`,
-  `sprites-sinnoh.pak` — the sprites bundled (TPAK) **one file per region**, so
-  the page sends a region in one click. **Generated** by
-  `tools/pack_bundle.py`, which derives the region list from `dex_data.py`, and
-  **committed** — see *Hosting the sprites* below for why they have to be.
+- `spritecollab.js` — the Pokemon sprites are **not hosted**: the page downloads each one from
+  PMD SpriteCollab in the browser, converts it to the board's format (a port of
+  `tools/pack_pmd.py` and `tools/make_thumbs.py`) and sends it over USB.
+  `tools/check_spritecollab.py` prints the reference hashes to compare it against.
+  `mega-forms.js` is generated from `tools/mega_forms.py` by `tools/gen_web_data.py`.
+- `sprites-habitats.pak`, `sprites-scenery.pak` — our own art (the painted backgrounds and the
+  scenery), bundled (TPAK) and **committed**, since it is ours to host.
 
 ## Regenerate
 
@@ -46,8 +48,8 @@ cd web && python3 -m http.server 8000
 
 1. **Install TamaPoke** → flashes the firmware (pick the USB port; tick "Erase
    device" for a fresh board).
-2. **Connect board** + a region button → downloads that region's `.pak` and copies it to
-   the microSD over USB (progress bar, ~8–10 min). Close the step-1 install tab
+2. **Connect board** + a region button → downloads that region's sprites from SpriteCollab, converts
+   them in the browser and copies them to the microSD over USB (progress bar, several minutes). Close the step-1 install tab
    first: only one program can use the port at a time.
 3. Restart (PWR button) → choose your starter and play.
 
@@ -55,7 +57,7 @@ A hidden "pick them manually" option lets advanced users send their own `.bin`.
 
 ## Hosting the sprites
 
-**The `.pak` files ARE committed, and that is deliberate.** They have to be
+**The packs of our own art (`habitats`, `scenery`) ARE committed, and that is deliberate.** They have to be
 served **same-origin** from GitHub Pages, because **GitHub release assets send
 no CORS headers at all** — a browser `fetch()` of one is blocked, however much
 nicer it would be to keep 140 MB out of the repo. Verified with an `Origin`

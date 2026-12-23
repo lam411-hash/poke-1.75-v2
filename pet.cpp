@@ -8,6 +8,7 @@
 #include "audio.h"
 #include "save.h"
 #include "tourney.h"   // the Tournament's rules and prizes
+#include "desk.h"      // desk mode: care and games count as steps
 
 // Reads a blob that may be LONGER than the array we are reading it into.
 //
@@ -889,6 +890,11 @@ void Pet::walkFind(uint8_t roll, uint8_t sub) {
   pendingSave = true;                           // the item and the day's count are written together
 }
 
+// Desk mode: something it did instead of a walk, up to the day's goal.
+void Pet::deskMove(uint32_t worth) {
+  if (deskMode && !isEgg() && ceremony == CER_NONE) addSteps(deskSteps(stepsToday(), worth, STEP_GOAL));
+}
+
 bool Pet::wildSpend() {
   if (wildUnlimited()) return true;             // Settings > Walking: the grass needs no steps
   if (wildFreeLeft()) wildFreeDay = today() + 1;
@@ -1546,6 +1552,7 @@ void Pet::feedBerry(uint8_t color) {
   if (wasFull) noteOverfeed(1);  // it was already full: a binge
   if (lovesBerry(color)) { noteMission(MIS_FEED_FAV, 1); questNote(QK_FAVBERRY); }
   noteMission(MIS_FEED, 1);
+  deskMove(DESK_STEPS_CARE);
   bumpTally(TALLY_MEALS);
   earnCoins(1, true);
   eatUntil = millis() + EAT_ANIM_MS;
@@ -1561,6 +1568,7 @@ void Pet::feedCandy() {
   joy = clamp100(joy + 12);
   weight = clamp100(weight + 12);  // treats take their toll
   noteMission(MIS_FEED, 1);
+  deskMove(DESK_STEPS_CARE);
   bumpTally(TALLY_MEALS);
   earnCoins(1, true);
   eatUntil = millis() + EAT_ANIM_MS;
@@ -1635,7 +1643,7 @@ uint8_t Pet::trainSpeed(uint16_t hits) {
   fullness = dropTo(fullness, 4, 5);
   int burn = (int)weight - hits / 2;
   weight = burn > 0 ? burn : 0;
-  joy = clamp100(joy + 4);
+  joy = clamp100(joy + 4 + (hits > 15 ? 15 : hits));   // a good round is more fun, like in the other games
   if (hits > spdHi) spdHi = hits;
   notePlayedGame(MINI_STAT_SPE, hits);
   // Training bonds, and it scales with the session: a token effort is worth the
@@ -1661,7 +1669,7 @@ uint8_t Pet::trainStrength(uint16_t hits) {
   fullness = dropTo(fullness, 5, 5);
   int burn = (int)weight - hits / 3;  // also burns weight
   weight = burn > 0 ? burn : 0;
-  joy = clamp100(joy + 6);
+  joy = clamp100(joy + 6 + (hits > 45 ? 15 : hits / 3));
   if (hits >= 20) heartUntil = millis() + HEART_MS;
   if (hits > strHi) strHi = hits;   // record de golpes
   notePlayedGame(MINI_STAT_ATK, hits);
@@ -1937,13 +1945,14 @@ Pet::TourPay Pet::tourFinish(uint8_t ev, uint8_t place, uint16_t mark) {
   energy = energy > TOUR_ENERGY_COST ? (uint8_t)(energy - TOUR_ENERGY_COST) : 0;
   if (place == 1) {
     if (tourGold < 65535) tourGold++;
-    joy = clamp100(joy + TOUR_JOY_GOLD);
   } else if (place == 2) {
     if (tourSilver < 65535) tourSilver++;
   } else {
     if (tourBronze < 65535) tourBronze++;
   }
   r.coins = tourCoins(place);
+  joy = clamp100(joy + (place == 1 ? TOUR_JOY_GOLD : place == 2 ? TOUR_JOY_SILVER : TOUR_JOY_BRONZE));   // taking part is fun too
+  deskMove(DESK_STEPS_GAME);
   if (place == 1 && today() && tourGoldDay != today()) {
     tourGoldDay = today();
     r.coins += TOUR_DAILY_BONUS;
@@ -2204,6 +2213,7 @@ void Pet::notePlayedGame(uint8_t cat, uint16_t score) {
   uint16_t c = 1 + score / 10;
   earnCoins(c > COIN_GAME_MAX ? COIN_GAME_MAX : c, true);
   noteMission(MIS_PLAY, 1);
+  deskMove(DESK_STEPS_GAME);
   bumpTally(TALLY_GAMES);
   grantWish(WISH_PLAY);
   questNote(QK_GAME);
@@ -2331,6 +2341,7 @@ bool Pet::eatFood(uint8_t f) {
   if (fi.joy >= 15) heartUntil = millis() + HEART_MS;
   registerCare();
   noteMission(MIS_FEED, 1);
+  deskMove(DESK_STEPS_CARE);
   earnCoins(1, true);
   save();
   return true;
@@ -3220,6 +3231,7 @@ bool Pet::teethDone() {
   addBond(1);
   bumpTally(TALLY_TEETH);
   noteMission(MIS_TEETH, 1);
+  deskMove(DESK_STEPS_CARE);
   questNote(QK_TEETH);
   earnCoins(1, true);
   registerCare();
@@ -3251,7 +3263,7 @@ uint8_t Pet::quizDone(uint8_t correct) {
   if (correct == QUIZ_QUESTIONS) bumpTally(TALLY_PERFECT);
   noteMission(MIS_QUIZ, 1);
   questNote(QK_QUIZ);
-  joy = clamp100(joy + correct / 2);
+  joy = clamp100(joy + 3 + correct);   // playing is fun even with none right
   if (correct >= 7) addBond(1);
   uint16_t before = coinsToday;
   notePlayedGame(MINI_NO_STAT, (uint16_t)correct * 5);   // a perfect round pays like a good game
@@ -3630,6 +3642,7 @@ void Pet::clean(uint8_t gain) {
   // the bath is the last step of curing a cold
   if (sickness == SICK_COLD && sickDoses >= 2) { sickness = SICK_NONE; sickTicks = 0; sickDoses = 0; }
   noteMission(MIS_BATH, 1);
+  deskMove(DESK_STEPS_BATH);
   bumpTally(TALLY_BATHS);
   questNote(QK_BATH);
   grantWish(WISH_BATH);

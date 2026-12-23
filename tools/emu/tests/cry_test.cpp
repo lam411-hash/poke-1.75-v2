@@ -83,6 +83,21 @@ int main() {
   ck(!a.empty() && a == c, "a cry renders identically every time");
   ck(render(25) != render(26), "different species sound different");
 
+  // the eight avatar jingles: pseudo dex numbers CRY_AVATAR_DEX + n (1000..1007)
+  bool jingles = true, distinct = true;
+  for (int i = 0; i < 8; i++) {
+    int16_t d = (int16_t)(1000 + i);
+    auto j = render(d);
+    int peak = 0;
+    for (int16_t v : j) if (abs(v) > peak) peak = abs(v);
+    uint32_t ms = CryPlayer::lengthMs(d);
+    if (!cryHas(d) || !peak || ms < 150 || ms > 2500) jingles = false;
+    for (int k = 0; k < i; k++) if (render((int16_t)(1000 + k)) == j) distinct = false;
+  }
+  ck(jingles, "every avatar has a jingle that sounds and ends");
+  ck(distinct, "and no two jingles are the same");
+  ck(!cryHas(999) && !cryHas(1008), "the pseudo dex range ends where the avatars do");
+
   printf("\n%s\n", bad ? "FAILED" : "ALL PASS");
   return bad ? 1 : 0;
 }

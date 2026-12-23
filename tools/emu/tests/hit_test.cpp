@@ -37,6 +37,9 @@ int uiSleepButton(int *cx, int *cy);
 void uiEggPillRect(int *x, int *y, int *w, int *h, bool hitArea);
 bool uiButtonDisabled(int i);
 void uiButtonAt(int i, int *cx, int *cy, int *half);
+int uiButtonCount();
+#include "../../../depth.h"
+int uiButtonHit();
 bool monSheetBtn(int16_t x, int16_t y, bool left);
 void uiConfirmRects(int *b1Top, int *b1Bot, int *b2Top, int *b2Bot);
 #include "badges.h"
@@ -169,31 +172,44 @@ int main(){
     ck(pet.sleeping, "the bath icon does not wake a sleeping pet");
     // and what is drawn greyed is exactly what is refused: one answer, so the
     // dimming can never point at a different icon than the tap handler does
-    bool grey[5];
-    for (int i = 0; i < 5; i++) grey[i] = uiButtonDisabled(i);
-    ck(!grey[BTN_LIGHT_IDX] && grey[0] && grey[2] && grey[3] && grey[4],
-       "and it is the only icon drawn lit while asleep");
+    bool grey[16];
+    const int nb = uiButtonCount();
+    bool onlyLight = true;
+    for (int i = 0; i < nb; i++) { grey[i] = uiButtonDisabled(i); if (grey[i] == (i == BTN_LIGHT_IDX)) onlyLight = false; }
+    ck(nb >= 5 && onlyLight, "and it is the only icon drawn lit while asleep");
 
     // the light icon must
     onTap((int16_t)lx, (int16_t)ly);
     ck(!pet.sleeping, "the light icon does");
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < uiButtonCount(); i++)
       if (uiButtonDisabled(i)) bad++, printf("FAIL  icon %d still greyed awake\n", i);
     ck(true, "and awake, every icon is live again");
   }
 
   // the home icons must not overlap each other now that they are bigger
   {
-    int worst = 9999;
-    for (int i = 0; i + 1 < 5; i++) {
-      int ax, ay, ah, bx2, by2, bh;
-      uiButtonAt(i, &ax, &ay, &ah);
-      uiButtonAt(i + 1, &bx2, &by2, &bh);
-      int gap = (bx2 - bh) - (ax + ah);
-      if (gap < worst) worst = gap;
-    }
-    printf("      smallest gap between home icons: %d px\n", worst);
+    int worst = 9999, worstHit = 9999;
+    const int nb = uiButtonCount();
+    for (int i = 0; i < nb; i++)
+      for (int j = 0; j < nb; j++) {
+        if (i == j) continue;
+        int ax, ay, ah, bx2, by2, bh;
+        uiButtonAt(i, &ax, &ay, &ah);
+        uiButtonAt(j, &bx2, &by2, &bh);
+        const int d2 = (bx2 - ax) * (bx2 - ax) + (by2 - ay) * (by2 - ay);
+        int d = 0; while ((d + 1) * (d + 1) <= d2) d++;   // the centre distance
+        if (d - ah - bh < worst) worst = d - ah - bh;
+        if (d - 2 * uiButtonHit() < worstHit) worstHit = d - 2 * uiButtonHit();
+      }
+    printf("      smallest gap between home icons: %d px, between their touch circles: %d px\n", worst, worstHit);
     ck(worst >= 0, "the home icons do not overlap");
+    {   // the creature can stand nearer now: its touch zone must stop above every button's touch circle
+      int top = 9999;
+      for (int i = 0; i < nb; i++) { int cx, cy, h; uiButtonAt(i, &cx, &cy, &h); if (cy - uiButtonHit() < top) top = cy - uiButtonHit(); }
+      printf("      pet zone ends at %d, the highest button circle starts at %d\n", PET_ZONE_BOTTOM, top);
+      ck(PET_ZONE_BOTTOM < top, "the creature's touch zone never reaches a button");
+    }
+    ck(worstHit >= 0, "and no tap can land in two touch circles at once");
   }
 
   // THE EGG REGION PILL. Missing it fell through to pet.eggTap(), and three

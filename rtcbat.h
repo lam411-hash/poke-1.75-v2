@@ -12,6 +12,8 @@ void pmuEnablePanel();           // turns on BLDO1 (OLED VDD 3.3V); call before 
 int batSmoothMv();                // the smoothed battery voltage in mV, 0 if unknown
 int batPercent();                // 0-100, -1 if no battery is connected
 bool batCharging();
+int batChargeMa();               // the charge current the PMU is set to now, in mA (0 if unknown)
+bool batSetChargeMa(int ma);     // 100..1000 mA in steps of 100; false if the PMU is missing or the value is not offered
 int batLogCount();               // BATLOG: one row a minute (raw mV, slow mV, charger state, USB, PMU gauge %, shown %)
 bool batLogGet(int i, uint16_t *mv, uint16_t *slow, uint8_t *chg, uint8_t *usb, uint8_t *gauge, uint8_t *shown);
 bool usbPresent();

@@ -59,16 +59,27 @@ public:
   }
   void viewEnd() { if (!BAND || !bandOn) return; bandOn = false; org = BAND; _h = _hd; }
   bool frameDone = false;   // flush() ran: the next frame starts with unprepared bands
+  bool keepBands = false;
   void bandPrep(bool top = true, bool bottom = true) {
-    if (!BAND) return;
+    if (!BAND || keepBands) return;
     if (top && !topPrep) {
-      for (int y = 0; y < BAND; y++) memcpy(&fb[(size_t)y * _w], &fb[(size_t)BAND * _w], (size_t)_w * 2);
+      for (int y = 0; y < BAND; y++) memcpy(&fb[(size_t)y * _w], &fb[(size_t)(2 * BAND - 1 - y) * _w], (size_t)_w * 2);
       topPrep = true;
     }
     if (bottom && !botPrep) {
-      for (int y = 0; y < BAND; y++) memcpy(&fb[(size_t)(BAND + _hd + y) * _w], &fb[(size_t)(BAND + _hd - 1) * _w], (size_t)_w * 2);
+      for (int y = 0; y < BAND; y++) memcpy(&fb[(size_t)(BAND + _hd + y) * _w], &fb[(size_t)(BAND + _hd - 1 - y) * _w], (size_t)_w * 2);
       botPrep = true;
     }
+  }
+  void stretchToGlass() {   // as the firmware: the design rows spread over the whole glass
+    if (!BAND) return;
+    if (frameDone) { topPrep = botPrep = false; frameDone = false; }
+    viewEnd();
+    const int G = _hd + 2 * BAND, H = _hd;
+    for (int g = G - 1; g >= G / 2; g--) { const int s = BAND + (int)((int32_t)g * H / G); if (s != g) memmove(&fb[(size_t)g * _w], &fb[(size_t)s * _w], (size_t)_w * 2); }
+    for (int g = 0; g < G / 2; g++) { const int s = BAND + (int)((int32_t)g * H / G); if (s != g) memmove(&fb[(size_t)g * _w], &fb[(size_t)s * _w], (size_t)_w * 2); }
+    topPrep = botPrep = true;
+    keepBands = true;
   }
   // the glass as the firmware flush builds it: bands repeat the design's edge rows unless drawn
   const uint16_t *glass() {
@@ -87,7 +98,7 @@ public:
     fb[(size_t)(y + org) * _w + x] = c;
   }
 
-  void fillScreen(uint16_t c) { std::fill(fb.begin() + (size_t)org * _w, fb.begin() + (size_t)(org + _h) * _w, c); }
+  void fillScreen(uint16_t c) { keepBands = false; std::fill(fb.begin() + (size_t)org * _w, fb.begin() + (size_t)(org + _h) * _w, c); }
   void draw16bitRGBBitmap(int x, int y, uint16_t *bmp, int w, int h) {   // the real library has it; the host copies pixel by pixel
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) px(x + i, y + j, bmp[j * w + i]);
   }

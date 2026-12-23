@@ -112,22 +112,26 @@
        Then <b>refresh this page</b> and try again.</p>
     <div class="row">
       <button id="connect">🔌 Connect board</button>
-      <button id="auto" data-region="kanto" disabled>⬇️ Kanto sprites (~40 MB)</button>
-      <button id="autoj" data-region="johto" disabled>⬇️ Johto (~27 MB)</button>
-      <button id="autoh" data-region="hoenn" disabled>⬇️ Hoenn (~38 MB)</button>
-      <button id="autos" data-region="sinnoh" disabled>⬇️ Sinnoh (~33 MB)</button>
-      <button id="autou" data-region="unova" disabled>⬇️ Unova (~40 MB)</button>
-      <button id="autok" data-region="kalos" disabled>⬇️ Kalos (~21 MB)</button>
-      <button id="autoa" data-region="alola" disabled>⬇️ Alola (~24 MB)</button>
+      <button id="auto" data-region="kanto" data-source="collab" data-lo="1" data-hi="151" disabled>⬇️ Kanto sprites (~40 MB)</button>
+      <button id="autoj" data-region="johto" data-source="collab" data-lo="152" data-hi="251" disabled>⬇️ Johto (~27 MB)</button>
+      <button id="autoh" data-region="hoenn" data-source="collab" data-lo="252" data-hi="386" disabled>⬇️ Hoenn (~38 MB)</button>
+      <button id="autos" data-region="sinnoh" data-source="collab" data-lo="387" data-hi="493" disabled>⬇️ Sinnoh (~33 MB)</button>
+      <button id="autou" data-region="unova" data-source="collab" data-lo="494" data-hi="649" disabled>⬇️ Unova (~40 MB)</button>
+      <button id="autok" data-region="kalos" data-source="collab" data-lo="650" data-hi="721" disabled>⬇️ Kalos (~21 MB)</button>
+      <button id="autoa" data-region="alola" data-source="collab" data-lo="722" data-hi="809" disabled>⬇️ Alola (~24 MB)</button>
       <button id="autob" data-region="scenery" disabled>⬇️ Scenery (~0.8 MB, optional)</button>
-      <button id="autom" data-region="mega" disabled>⬇️ Mega forms (~12 MB, optional)</button>
-      <button id="autoha" data-region="habitats" disabled>⬇️ Backgrounds (~21 MB, recommended)</button>
+      <button id="autom" data-region="mega" data-source="collab" data-mega="1" disabled>⬇️ Mega forms (~12 MB, optional)</button>
+      <button id="autoha" data-region="habitats" disabled>⬇️ Backgrounds (~24 MB, recommended)</button>
     </div>
-    <p class="note">🖼️ <b>Backgrounds</b>: a painted place for every Pokémon, plus the shop's spooky and Christmas sceneries.</p>
+    <p class="note">⬇️ The Pokémon sprites are <b>not hosted here</b>: this page downloads each one from
+       <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank">PMD SpriteCollab</a> on your own computer, converts it
+       for the board and sends it over USB. It takes a few minutes per region (a lot of small downloads) and needs internet.
+       The sizes shown are what ends up on the card.</p>
+    <p class="note">🖼️ <b>Backgrounds</b>: a painted place for every Pokémon, the seven biome landscapes painted too, plus the shop's spooky and Christmas sceneries.</p>
     <p class="note">🏞️ <b>Scenery</b> (optional, about a minute): a landscape behind your Pokémon for each region, in the
        day, at sunset and at night. Without it the game keeps its drawn backgrounds.</p>
     <p class="note">Have your own <code>.bin</code> files? <label style="cursor:pointer;text-decoration:underline">pick them manually<input id="files" type="file" accept=".bin" multiple disabled hidden></label></p>
-    <p class="note">🎨 Want to make your own sprites? See <a href="https://github.com/botero50/TamaPoke#generate-and-load-the-sprites-yourself" target="_blank">how to generate &amp; load them</a> in the repo.</p>
+    <p class="note">🎨 Want to make your own sprites? See <a href="https://github.com/lam411-hash/poke-1.75-v2#generate-and-load-the-sprites-yourself" target="_blank">how to generate &amp; load them</a> in the repo.</p>
     <p class="note">If the sending stops, press the same button again: it carries on from where it was. Changed the card since? <a href="#" id="sendover">Send everything again</a>.</p>
     <div class="bar" id="bar"><div></div></div>
     <pre id="log"></pre>
@@ -141,9 +145,12 @@
        <b>Restore my pet</b> puts it all back. New board? Skip this.</p>
     <p>Since version 1.61 the box holds 1008 and the backup includes all of it. Such a
        backup can only be restored on 1.61 or newer; older backups still restore.</p>
+    <p><b>For desks and classrooms:</b> desk mode (on by default), turn the screen, and a class mode with a code (Settings).
+       Forgot the code? <b>Unlock class mode</b> turns it off; the pet is not touched.</p>
     <div class="row">
       <button id="petsave">💾 Save my pet</button>
       <button id="petload">♻️ Restore my pet</button>
+      <button id="classoff">🔓 Unlock class mode</button>
       <input id="petfile" type="file" accept=".txt" hidden>
     </div>
     <div class="row" id="petgorow" hidden>
@@ -203,7 +210,7 @@
      all. Tap the creature to pet it; swipe to open the Pokédex (sideways), the
      stat card (up) or set the clock (down); the physical PWR button turns the
      screen off (short press) or everything off (long press).
-     More in the <a href="https://github.com/botero50/TamaPoke" target="_blank">repository</a>.</p>
+     More in the <a href="https://github.com/lam411-hash/poke-1.75-v2" target="_blank">repository</a>.</p>
   <p class="note">TamaPoke was created by <b>Quique Tortosa</b> —
      <a href="https://github.com/socquique/TamaPoke" target="_blank">socquique/TamaPoke</a>.
      This is a fork that builds on his work, and on
@@ -212,12 +219,17 @@
      The Fun Pack (minigames, shop, coins, care menus, places) is by <b>Salchi</b>.</p>
 
   <p class="note">Sprites from <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank">PMD SpriteCollab</a> (CC BY-NC).
-     Pokémon is a ™ of Nintendo / Game Freak. Non-commercial project.</p>
+     Pokémon is a ™ of Nintendo / Game Freak.
+     Unofficial, free, non-commercial fan project: not affiliated with or endorsed by Nintendo, Game Freak, Creatures
+     or The Pokémon Company. Rights holders who want something removed can
+     <a href="https://github.com/lam411-hash/poke-1.75-v2/issues" target="_blank">open an issue</a> titled "Takedown".</p>
 </div>
 
 <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js"
         integrity="sha384-9XfyvAabgkISlB/Xb3OpshGKpZx0TOt5Mmu78SeiNU3so/p4o2s9m66vy6Utdnom" crossorigin="anonymous"></script>
 <script src="savefile.js"></script>
+<script src="spritecollab.js"></script>
+<script src="mega-forms.js"></script>
 <script>
 // The firmware version and Pokedex size come from the manifest the installer flashes
 // from, so this page never carries its own copy of either number.
@@ -314,7 +326,7 @@ function saveSent(sent) {
   try { localStorage.setItem(SENT_KEY, JSON.stringify([...sent])); } catch (e) {}
 }
 
-async function sendAll(items) {
+async function sendAll(items, quiet) {
   const bar = document.getElementById('bar'); bar.style.display = 'block';
   const fill = bar.firstElementChild;
   const sent = loadSent();
@@ -330,7 +342,7 @@ async function sendAll(items) {
       } catch (e) {
         log('The connection was lost: ' + e.message);
         log('Reload the page, connect again and press the same button. It carries on from here.');
-        return;
+        return false;
       }
       if (ok) { sent.add(key(it)); saveSent(sent); }
       else { log('   failed ' + it.name); fail++; }
@@ -339,10 +351,12 @@ async function sendAll(items) {
     fill.style.width = (done / items.length * 100) + '%';
   }
   if (skipped) log(`${skipped} files were already on the card.`);
-  if (fail) { log(`${fail} files failed. Press the same button again to retry just those.`); return; }
+  if (fail) { log(`${fail} files failed. Press the same button again to retry just those.`); return false; }
+  if (quiet) return true;
   for (const it of items) sent.delete(key(it));   // all there: a later re-send starts clean
   saveSent(sent);
   log(`Done (${done}/${items.length}). Restart the board (PWR button).`);
+  return true;
 }
 document.getElementById('sendover').onclick = (ev) => {
   ev.preventDefault();
@@ -433,6 +447,14 @@ document.getElementById('petsave').onclick = () => withPort(async (send, line) =
   if (got === 'none') slog('No save came back. Is TamaPoke running on the board? Try again.');
   if (got === 'bad') slog('The backup never came through complete, so nothing was saved. Check the cable and try again.');
   if (got === 'saved') backupDone = true;
+});
+
+// A forgotten class mode code: the board opens again and keeps everything else as it was.
+document.getElementById('classoff').onclick = () => withPort(async (send, line) => {
+  while (await line(200) !== null) {}
+  await send('CLASS OFF');
+  for (let l; (l = await line(4000)) !== null;) if (l === 'DONE') { slog('Class mode is off. The old code no longer works.'); return; }
+  slog('No answer. Is a recent TamaPoke running on the board? Try again.');
 });
 
 // ---------- step 1: install ----------
@@ -623,7 +645,7 @@ async function fetchPak(region) {
 // that can only fail -- "Failed to fetch" means nothing to somebody installing
 // this for the first time.
 async function probeRegions() {
-  for (const b of document.querySelectorAll('[data-region]')) {
+  for (const b of document.querySelectorAll('[data-region]:not([data-source="collab"])')) {
     const region = b.dataset.region;
     let found = false;
     for (const url of pakUrls(region)) {
@@ -640,10 +662,56 @@ async function probeRegions() {
   }
 }
 
+// Sprites built here from SpriteCollab (see spritecollab.js). The thumbnails of every region done so far
+// are kept in this browser, so thumbs.bin always covers all of them and not just the last region.
+const THUMB_KEY = 'tamapoke-thumbs';
+function loadThumbs() { try { return JSON.parse(localStorage.getItem(THUMB_KEY) || '{}'); } catch (e) { return {}; } }
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); return btoa(s); }
+function unb64(t) { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function dexCount() { return Math.max(...[...document.querySelectorAll('[data-hi]')].map((b) => +b.dataset.hi)); }
+
+async function loadFromCollab(btn) {
+  const region = btn.dataset.region, SC = window.SpriteCollab, BATCH = 24;
+  const list = [];                                         // { dex, form }
+  if (btn.dataset.mega) for (const d of Object.keys(window.MEGA_FORMS)) list.push({ dex: +d, form: window.MEGA_FORMS[d] });
+  else for (let d = +btn.dataset.lo; d <= +btn.dataset.hi; d++) list.push({ dex: d });
+  log(`Building the ${region} sprites from SpriteCollab (${list.length} species). Keep this tab open...`);
+  const cache = loadThumbs(), noArt = [];
+  let n = 0;
+  for (let i = 0; i < list.length; i += BATCH) {
+    const chunk = list.slice(i, i + BATCH), items = [];
+    await SC.pool(chunk, 6, async (e) => {
+      const kinds = e.form ? [{ form: e.form }] : [{}, { shiny: true }];
+      for (const k of kinds) {
+        try {
+          const r = await SC.packSprite(e.dex, k);
+          const nm = (e.form ? 'm' : (k.shiny ? 'ps' : 'p')) + String(e.dex).padStart(3, '0') + '.bin';
+          items.push({ name: 'mons/' + nm, data: r.bytes });
+          if (!e.form && !k.shiny) cache[e.dex] = b64(SC.thumbBlob(r.idle));
+        } catch (err) {
+          if (!k.shiny) noArt.push(e.dex);                 // a missing shiny is normal; a missing normal is not
+        }
+      }
+    });
+    n += chunk.length;
+    log(`${region}: ${n}/${list.length} downloaded, sending...`);
+    if (!(await sendAll(items, true))) { btn.disabled = false; return; }
+  }
+  if (!btn.dataset.mega) {
+    try { localStorage.setItem(THUMB_KEY, JSON.stringify(cache)); } catch (e) {}
+    const blobs = {}; for (const d of Object.keys(cache)) blobs[d] = unb64(cache[d]);
+    if (!(await sendAll([{ name: 'mons/thumbs.bin', data: SC.buildThumbs(blobs, dexCount()) }], true))) { btn.disabled = false; return; }
+  }
+  if (noArt.length) log(`${noArt.length} species have no sprite upstream yet (the game shows their number): ${noArt.slice(0, 12).join(' ')}${noArt.length > 12 ? '...' : ''}`);
+  log(`${region} done. Restart the board (PWR button). You can load another region, or stop here.`);
+  btn.disabled = false;
+}
+
 async function loadRegion(btn) {
   const region = btn.dataset.region;
   if (!writer) { log('Connect the board first.'); return; }
   btn.disabled = true;
+  if (btn.dataset.source === 'collab') return loadFromCollab(btn);
   log(`Downloading the ${region} sprite bundle (this is the slow part)...`);
   let items;
   try {

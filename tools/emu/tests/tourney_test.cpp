@@ -138,7 +138,7 @@ int main() {
     Pet::TourPay d = p.tourFinish(EV_SPRINT, 3, 1100);
     ck(d.coins == TOUR_COINS_BRONZE && d.record && p.tourBest[EV_SPRINT] == 1100 && p.tourBronze == 1, "bronze: 5 coins; a faster time is a record whatever the place");
     uint8_t joyBefore = p.joy; p.tourFinish(EV_LIFT, 2, 8000);
-    ck(p.joy == joyBefore, "only a gold cheers it up");
+    ck(p.joy == (uint8_t)(joyBefore + TOUR_JOY_SILVER > 100 ? 100 : joyBefore + TOUR_JOY_SILVER), "a silver cheers it up a little less than a gold");
     p.energy = 10; p.tourFinish(EV_HIGHJUMP, 3, 150); ck(p.energy == 0, "energy never goes below 0");
     ck(p.tourFinish(EV_COUNT, 1, 1).coins == 0 && p.tourFinish(EV_SPRINT, 0, 1).coins == 0 && p.tourFinish(EV_SPRINT, 4, 1).coins == 0, "a bad event or place pays nothing");
     p.setClock(D0 + DAY);

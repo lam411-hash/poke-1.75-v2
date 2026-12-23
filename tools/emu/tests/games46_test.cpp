@@ -355,7 +355,7 @@ static void gameTests() {
   pet.secretRun = 0;
 
   // the About page: five taps on the version
-  clockOpen = true; settingsPage = 10;  /* SET_ABOUT, after SET_WALK */
+  clockOpen = true; settingsPage = SET_ABOUT;   // by name: both this repo and upstream add pages
   for (int i = 0; i < 4; i++) clockTap(233, 256);
   ck(pet.secretRun == 0, "four taps on the version do nothing");
   clockTap(233, 256);
@@ -367,7 +367,7 @@ static void gameTests() {
 
   // Settings > Walking: each row cycles its own setting, and only its own (rows at 112 + 42i, 38 high)
   pet.gymPreset = pet.grassPreset = STEPS_NORMAL; pet.gymWeekOn = true;
-  clockOpen = true; settingsPage = 9;   /* SET_WALK */
+  clockOpen = true; settingsPage = SET_WALK;
   clockTap(233, 112 + 19);
   ck(pet.gymPreset == STEPS_HALF && pet.grassPreset == STEPS_NORMAL && pet.gymWeekOn, "the first row: gym steps to Half, nothing else");
   for (int i = 0; i < 3; i++) clockTap(233, 112 + 19);
@@ -661,7 +661,7 @@ static void idleWrapTest() {
   ck(!pet.sleeping, "and does not doze a Pokemon off at night");
 }
 
-extern bool g_emuUsb, gStandbyOn;
+extern bool g_emuUsb, gStandbyOn, gDesk;
 
 static void standbyTests() {
   // the rule
@@ -691,6 +691,7 @@ static void standbyTests() {
   ck(standbyTextBlocks("12:05") == 25 && standbyTextBlocks("1:05") == 19, "the block width of the time text");
 
   // on the real loop: the clock appears, and a touch only leaves it
+  gDesk = false;   // desk mode is on by default and takes the clock's place by day; the clock is what this checks
   readyPet();
   extern bool screenOff; extern bool menuOpen;
   screenOff = false; menuOpen = false;

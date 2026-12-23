@@ -151,6 +151,51 @@ static void refreshPower() {
 int batPercent() { refreshPower(); return cachedPct; }
 int batSmoothMv() { refreshPower(); return batGauge.slowMv; }
 bool batCharging() { refreshPower(); return cachedCharging; }
+int batChargeMa() {
+  if (!pmuOk) return 0;
+  i2cLock();
+  const uint8_t v = pmu.getChargerConstantCurr();
+  i2cUnlock();
+  switch (v) {
+    case XPOWERS_AXP2101_CHG_CUR_100MA: return 100;
+    case XPOWERS_AXP2101_CHG_CUR_125MA: return 125;
+    case XPOWERS_AXP2101_CHG_CUR_150MA: return 150;
+    case XPOWERS_AXP2101_CHG_CUR_175MA: return 175;
+    case XPOWERS_AXP2101_CHG_CUR_200MA: return 200;
+    case XPOWERS_AXP2101_CHG_CUR_300MA: return 300;
+    case XPOWERS_AXP2101_CHG_CUR_400MA: return 400;
+    case XPOWERS_AXP2101_CHG_CUR_500MA: return 500;
+    case XPOWERS_AXP2101_CHG_CUR_600MA: return 600;
+    case XPOWERS_AXP2101_CHG_CUR_700MA: return 700;
+    case XPOWERS_AXP2101_CHG_CUR_800MA: return 800;
+    case XPOWERS_AXP2101_CHG_CUR_900MA: return 900;
+    case XPOWERS_AXP2101_CHG_CUR_1000MA: return 1000;
+    default: return 0;
+  }
+}
+
+bool batSetChargeMa(int ma) {
+  if (!pmuOk) return false;
+  uint8_t opt;
+  switch (ma) {
+    case 100: opt = XPOWERS_AXP2101_CHG_CUR_100MA; break;
+    case 200: opt = XPOWERS_AXP2101_CHG_CUR_200MA; break;
+    case 300: opt = XPOWERS_AXP2101_CHG_CUR_300MA; break;
+    case 400: opt = XPOWERS_AXP2101_CHG_CUR_400MA; break;
+    case 500: opt = XPOWERS_AXP2101_CHG_CUR_500MA; break;
+    case 600: opt = XPOWERS_AXP2101_CHG_CUR_600MA; break;
+    case 700: opt = XPOWERS_AXP2101_CHG_CUR_700MA; break;
+    case 800: opt = XPOWERS_AXP2101_CHG_CUR_800MA; break;
+    case 900: opt = XPOWERS_AXP2101_CHG_CUR_900MA; break;
+    case 1000: opt = XPOWERS_AXP2101_CHG_CUR_1000MA; break;
+    default: return false;
+  }
+  i2cLock();
+  const bool ok = pmu.setChargerConstantCurr(opt);
+  i2cUnlock();
+  return ok;
+}
+
 bool usbPresent() { refreshPower(); return cachedUsb; }
 
 bool batShouldShutdown() {
