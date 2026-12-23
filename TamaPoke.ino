@@ -183,7 +183,7 @@ public:
     for (int y = 0; y < PANEL_H; y++) memcpy(glass + (size_t)y * PANEL_W, base + (size_t)y * WIDTH + x0, (size_t)PANEL_W * 2);
     sendTurned(glass, PANEL_W, PANEL_H);
   }
-#else
+#elif !defined(TP_BOARD_146)   // the 1.46 has its own flush above: it shrinks the frame for its smaller glass
   void flush(bool force_flush = false) override {
     if (_output) sendTurned(_framebuffer, WIDTH, HEIGHT);
   }
