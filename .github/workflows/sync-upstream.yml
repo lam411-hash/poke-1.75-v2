@@ -42,6 +42,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          { echo '### Sync from the original TamaPoke'; echo '```'; tail -30 /tmp/sync.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if grep -q '^UP_TO_DATE' /tmp/sync.log; then echo "merged=no" >> "$GITHUB_OUTPUT"
           elif [ "$rc" = 0 ]; then echo "merged=yes" >> "$GITHUB_OUTPUT"
           else echo "merged=no" >> "$GITHUB_OUTPUT"; fi
@@ -89,12 +90,15 @@ jobs:
             fi
             echo
             echo '```'
-            tail -40 /tmp/sync.log 2>/dev/null
-            cat /tmp/why.log 2>/dev/null
+            # either file can be missing (a conflict runs no tests): never let that
+            # stop this step, or the issue is never posted -- which happened once
+            tail -40 /tmp/sync.log 2>/dev/null || true
+            cat /tmp/why.log 2>/dev/null || true
             echo '```'
             echo
             echo "Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           } > /tmp/issue.md
-          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          cat /tmp/issue.md >> "$GITHUB_STEP_SUMMARY"      # also on the run's own page
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number' || true)
           if [ -n "$N" ]; then gh issue comment "$N" --body-file /tmp/issue.md
           else gh issue create --title "$TITLE" --body-file /tmp/issue.md; fi
