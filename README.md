@@ -1,9 +1,9 @@
 # TamaPoke -- Fun Pack
 
-[![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://lam411-hash.github.io/poke-1.75-v2/web/)
+[![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.89--walk-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.89-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -61,16 +61,16 @@ and installed straight from your browser.
 
 ### Steps
 1. **Print the case** from [MakerWorld](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi).
-2. **Install the firmware**: open the **[web installer](https://lam411-hash.github.io/poke-1.75-v2/web/)** in Chrome or Edge on a computer, plug the board in and press **Install TamaPoke**. No Arduino and no drivers.
+2. **Install the firmware**: open the **[web installer](https://botero50.github.io/TamaPoke/web/)** in Chrome or Edge on a computer, plug the board in and press **Install TamaPoke**. No Arduino and no drivers.
 3. **Load the sprites** onto the microSD from the same page (Kanto is enough to start), then restart.
 4. **Optional: Wi-Fi.** On the same page, enter your 2.4 GHz network, so the clock sets itself and the sky shows the real weather.
 5. **Assemble** the board into the ball, following the MakerWorld page.
 
 ## 🔄 Updating
 
-On the [installer page](https://lam411-hash.github.io/poke-1.75-v2/web/), press **💾 Back up, then install**, then **Install now** with
+On the [installer page](https://botero50.github.io/TamaPoke/web/), press **💾 Back up, then install**, then **Install now** with
 **"Erase device" unticked**. Your pet, coins and everything it owns carry over. Release notes are on the
-[Releases page](https://github.com/lam411-hash/poke-1.75-v2/releases).
+[Releases page](https://github.com/botero50/TamaPoke/releases).
 
 ## ✨ What the Fun Pack adds
 
