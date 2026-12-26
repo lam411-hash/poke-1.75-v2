@@ -859,11 +859,14 @@ void Pet::addSteps(uint32_t n) {
 
 uint8_t Pet::findKindForRoll(uint8_t roll) {
   roll %= 100;
+  // coins 25%, food 15%, Poke Ball 25%, Great Ball 13%, Ultra Ball 6%, Master Ball 1%, soap 8%, seed 7%
   if (roll < 25) return FIND_COINS;
-  if (roll < 55) return FIND_FOOD;
-  if (roll < 75) return FIND_BALL;
-  if (roll < 83) return FIND_GREAT;
-  if (roll < 92) return FIND_SOAP;
+  if (roll < 40) return FIND_FOOD;
+  if (roll < 65) return FIND_BALL;
+  if (roll < 78) return FIND_GREAT;
+  if (roll < 84) return FIND_ULTRA;
+  if (roll < 85) return FIND_MASTER;
+  if (roll < 93) return FIND_SOAP;
   return FIND_SEED;
 }
 
@@ -885,6 +888,8 @@ uint8_t Pet::giveFind(uint8_t roll, uint8_t sub, uint8_t &whatOut) {
       break;
     case FIND_BALL:  if (wildBalls[0] < BALL_STACK_MAX) wildBalls[0]++; else k = FIND_COINS; break;
     case FIND_GREAT: if (wildBalls[1] < BALL_STACK_MAX) wildBalls[1]++; else k = FIND_COINS; break;
+    case FIND_ULTRA: if (wildBalls[2] < BALL_STACK_MAX) wildBalls[2]++; else k = FIND_COINS; break;
+    case FIND_MASTER: if (wildBalls[WILD_BALL_MASTER] < BALL_STACK_MAX) wildBalls[WILD_BALL_MASTER]++; else k = FIND_COINS; break;
     case FIND_SOAP:  if (soapCount < FOOD_STACK_MAX) soapCount++; else k = FIND_COINS; break;
     case FIND_SEED:  if (seedCount < FOOD_STACK_MAX) seedCount++; else k = FIND_COINS; break;
     default: break;
@@ -913,7 +918,7 @@ bool Pet::wildSpend() {
 }
 
 bool Pet::buyBall(uint8_t kind) {
-  if (kind >= WILD_BALL_KINDS || wildBalls[kind] >= BALL_STACK_MAX || !spendCoins(WILD_BALL_PRICE[kind])) return false;
+  if (kind >= WILD_BALL_SHOP || wildBalls[kind] >= BALL_STACK_MAX || !spendCoins(WILD_BALL_PRICE[kind])) return false;   // a Master Ball is never sold
   noteBought();
   wildBalls[kind]++;
   save();

@@ -4,6 +4,7 @@
 #include "Arduino.h"
 #include "Preferences.h"
 #include "pet.h"
+#include "wild.h"
 #include "party.h"
 #include "save.h"
 #include <cstdio>
@@ -139,11 +140,16 @@ int main(){
   {
     // every branch, from its roll
     ck(Pet::findKindForRoll(0) == FIND_COINS && Pet::findKindForRoll(24) == FIND_COINS, "rolls 0-24: coins");
-    ck(Pet::findKindForRoll(25) == FIND_FOOD && Pet::findKindForRoll(54) == FIND_FOOD, "25-54: food");
-    ck(Pet::findKindForRoll(55) == FIND_BALL && Pet::findKindForRoll(74) == FIND_BALL, "55-74: a Poke Ball");
-    ck(Pet::findKindForRoll(75) == FIND_GREAT && Pet::findKindForRoll(82) == FIND_GREAT, "75-82: a Great Ball");
-    ck(Pet::findKindForRoll(83) == FIND_SOAP && Pet::findKindForRoll(91) == FIND_SOAP, "83-91: soap");
-    ck(Pet::findKindForRoll(92) == FIND_SEED && Pet::findKindForRoll(99) == FIND_SEED, "92-99: a seed");
+    ck(Pet::findKindForRoll(25) == FIND_FOOD && Pet::findKindForRoll(39) == FIND_FOOD, "25-39: food (15%)");
+    ck(Pet::findKindForRoll(40) == FIND_BALL && Pet::findKindForRoll(64) == FIND_BALL, "40-64: a Poke Ball (25%)");
+    ck(Pet::findKindForRoll(65) == FIND_GREAT && Pet::findKindForRoll(77) == FIND_GREAT, "65-77: a Great Ball (13%)");
+    ck(Pet::findKindForRoll(78) == FIND_ULTRA && Pet::findKindForRoll(83) == FIND_ULTRA, "78-83: an Ultra Ball (6%)");
+    ck(Pet::findKindForRoll(84) == FIND_MASTER && Pet::findKindForRoll(83) != FIND_MASTER && Pet::findKindForRoll(85) != FIND_MASTER, "84: a Master Ball (1%)");
+    ck(Pet::findKindForRoll(85) == FIND_SOAP && Pet::findKindForRoll(92) == FIND_SOAP, "85-92: soap (8%)");
+    ck(Pet::findKindForRoll(93) == FIND_SEED && Pet::findKindForRoll(99) == FIND_SEED, "93-99: a seed (7%)");
+    { int n[FIND_KINDS] = {0}; for (int r = 0; r < 100; r++) n[Pet::findKindForRoll((uint8_t)r)]++;
+      ck(n[FIND_COINS] == 25 && n[FIND_FOOD] == 15 && n[FIND_BALL] == 25 && n[FIND_GREAT] == 13 && n[FIND_ULTRA] == 6 &&
+         n[FIND_MASTER] == 1 && n[FIND_SOAP] == 8 && n[FIND_SEED] == 7, "the whole table: 25/15/25/13/6/1/8/7"); }
     Pet p; fresh(p);
     for (auto &f : p.foodCount) f = 0;
     p.wildBalls[0] = p.wildBalls[1] = 0; p.soapCount = 0; p.seedCount = 0;
@@ -151,9 +157,13 @@ int main(){
     p.walkFind(30, 1);  ck(p.findKind == FIND_FOOD && p.findWhat == 1 && p.foodCount[1] == 1, "food goes in the bag");
     p.walkFind(30, FOOD_SHOP_COUNT + 2); ck(p.findWhat == 2 && p.findWhat < FOOD_SHOP_COUNT, "only foods the shop sells");
     p.walkFind(60, 0);  ck(p.wildBalls[0] == 1, "a Poke Ball");
-    p.walkFind(80, 0);  ck(p.wildBalls[1] == 1, "a Great Ball");
+    p.walkFind(70, 0);  ck(p.wildBalls[1] == 1, "a Great Ball");
     p.walkFind(85, 0);  ck(p.soapCount == 1, "a soap");
     p.walkFind(95, 0);  ck(p.seedCount == 1, "a seed");
+    p.wildBalls[2] = p.wildBalls[3] = 0;
+    p.walkFind(80, 0);  ck(p.wildBalls[2] == 1 && p.findKind == FIND_ULTRA, "an Ultra Ball");
+    p.walkFind(84, 0);  ck(p.wildBalls[3] == 1 && p.findKind == FIND_MASTER, "a Master Ball");
+    ck(!p.buyBall(WILD_BALL_MASTER) && p.wildBalls[3] == 1, "a Master Ball cannot be bought, whatever the coins");
     p.walkFind(10, 7);  ck(p.findKind == FIND_COINS && p.findWhat == 10 && p.coins == c0 + 10, "coins, 3 to 10");
     p.wildBalls[0] = BALL_STACK_MAX;
     uint32_t c1 = p.coins;
@@ -213,6 +223,18 @@ int main(){
     ck(r.gymPreset == STEPS_HALF && r.grassPreset == STEPS_QUARTER && !r.gymWeekOn && r.coins == 1234, "with its walking settings");
   }
 
+  // a save from before the Master Ball: "wbal" is 3 bytes, and loads into the front
+  {
+    Pet p; fresh(p);
+    p.wildBalls[0] = 7; p.wildBalls[1] = 4; p.wildBalls[2] = 2; p.wildBalls[3] = 5;
+    p.saveNow();
+    { Preferences pr; pr.begin("tamapoke", false); uint8_t three[3] = { 7, 4, 2 }; pr.putBytes("wbal", three, 3); pr.end(); }
+    Pet q; q.begin();
+    ck(q.wildBalls[0] == 7 && q.wildBalls[1] == 4 && q.wildBalls[2] == 2 && q.wildBalls[3] == 0, "an old 3-ball save keeps its balls, with no Master Ball");
+    q.wildBalls[3] = 1; q.saveNow();
+    Pet r; r.begin();
+    ck(r.wildBalls[3] == 1 && r.wildBalls[0] == 7, "and a Master Ball is saved and comes back");
+  }
   printf(bad ? "walking test FAILED (%d)\n" : "walking test passed\n", bad);
   return bad ? 1 : 0;
 }

@@ -67,7 +67,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.90-walk2"
+#define FW_VERSION "3.14-funpack.90-walk3"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -2136,7 +2136,7 @@ void handleSerial() {
     Serial.printf("sleep fifo=%d fails=%lu samples=%lu wakes=%lu up=%lus saver=%u\n", imuFifoActive(), (unsigned long)imuFifoFailCount(),
                   (unsigned long)imuFifoSampleCount(), (unsigned long)gSleepWakes, (unsigned long)(millis() / 1000), gScreenOffSaver);
     Serial.printf("steps=%lu hist=%u,%u,%u,%u,%u,%u,%u total=%lu adv=%u/%u goals=%u rank=%u\n", (unsigned long)pet.stepsToday(), pet.stepsDaysAgo(0), pet.stepsDaysAgo(1), pet.stepsDaysAgo(2), pet.stepsDaysAgo(3), pet.stepsDaysAgo(4), pet.stepsDaysAgo(5), pet.stepsDaysAgo(6), (unsigned long)pet.stepTotal, (unsigned)pet.advSteps, (unsigned)Pet::advNeed(pet.advStop), (unsigned)pet.stepGoalsDone, (unsigned)pet.walkRank());
-    Serial.printf("wild=%u balls=%u/%u/%u bank=%u\n", pet.wildCount(), pet.wildBalls[0], pet.wildBalls[1], pet.wildBalls[2], pet.wildStepBank);
+    Serial.printf("wild=%u balls=%u/%u/%u/%u bank=%u\n", pet.wildCount(), pet.wildBalls[0], pet.wildBalls[1], pet.wildBalls[2], pet.wildBalls[3], pet.wildStepBank);
     Serial.printf("walk: gymP=%u grassP=%u week=%d finds=%u/%u bank=%u\n", pet.gymPreset, pet.grassPreset, pet.gymWeekOn, pet.findsToday, FINDS_PER_DAY, pet.findStepBank);
     Serial.printf("trip left=%u away=%d tale=%u\n", pet.tripsLeft(), pet.onTrip(), pet.tripTale);
     Serial.printf("hp live=%u party=%u/%u/%u/%u/%u/%u\n", pet.hpPct, party.hpPct[0], party.hpPct[1], party.hpPct[2], party.hpPct[3], party.hpPct[4], party.hpPct[5]);
@@ -7972,7 +7972,7 @@ void renderBattle() {
     }
   } else if (btlMenu == 4) {             // which ball
     drawBtlBack();
-    static const StrId BALL_NAME[WILD_BALL_KINDS] = { S_BALL_POKE, S_BALL_GREAT, S_BALL_ULTRA };
+    static const StrId BALL_NAME[WILD_BALL_KINDS] = { S_BALL_POKE, S_BALL_GREAT, S_BALL_ULTRA, S_BALL_MASTER };
     for (uint8_t i = 0; i < WILD_BALL_KINDS; i++) {
       int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
       bool have = pet.wildBalls[i] > 0;
@@ -12437,7 +12437,7 @@ static uint8_t catCountAll(uint8_t c) {
 // ... and what the shop sells: the arcade prizes are won, never bought
 static uint8_t catCount(uint8_t c) {
   return c == CAT_HATS ? HAT_SHOP_COUNT + ACC_COUNT : c == CAT_TOYS ? DEC_TOY_COUNT : c == CAT_DECOR ? DEC_SHOP_COUNT - DEC_TOY_COUNT
-       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT + 1 : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // CARE: soap, brush; GARDEN: seeds
+       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT + 1 : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 : c == CAT_BALLS ? WILD_BALL_SHOP : 2;   // CARE: soap, brush; GARDEN: seeds; BALLS: never the Master Ball
 }
 static uint8_t catPages(uint8_t c) { return (catCount(c) + SHOP_PER_PAGE - 1) / SHOP_PER_PAGE; }
 // the catalogue id (HatId or DecorId) of item i in category c
@@ -12888,6 +12888,8 @@ void findText(char *out, size_t n, uint8_t kind, uint8_t what) {
   StrId nm = kind == FIND_FOOD ? foodName(what)
            : kind == FIND_BALL ? S_BALL_POKE
            : kind == FIND_GREAT ? S_BALL_GREAT
+           : kind == FIND_ULTRA ? S_BALL_ULTRA
+           : kind == FIND_MASTER ? S_BALL_MASTER
            : kind == FIND_SOAP ? S_SOAP : S_SEED;
   snprintf(out, n, T(S_ADV_FOOD_FMT), T(nm));
 }

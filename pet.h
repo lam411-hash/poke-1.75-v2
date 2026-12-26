@@ -344,7 +344,8 @@ enum StepPreset : uint8_t { STEPS_NORMAL = 0, STEPS_HALF, STEPS_QUARTER, STEPS_N
 // Walking finds items: one every FIND_STEPS, at most FINDS_PER_DAY a day.
 #define FIND_STEPS 500
 #define FINDS_PER_DAY 10
-enum FindKind : uint8_t { FIND_NONE = 0, FIND_COINS, FIND_FOOD, FIND_BALL, FIND_GREAT, FIND_SOAP, FIND_SEED, FIND_KINDS };
+enum FindKind : uint8_t { FIND_NONE = 0, FIND_COINS, FIND_FOOD, FIND_BALL, FIND_GREAT, FIND_SOAP, FIND_SEED,
+                          FIND_ULTRA, FIND_MASTER, FIND_KINDS };   // append only
 #define QUEST_COINS 30
 #define EASTER_EGGS_PER_DAY 5
 // Trophies: lifetime goals, each pays TROPHY_COINS once. Append at the END:
@@ -1368,7 +1369,8 @@ public:
   void claimStepGoals();                      // pays any reached, unless an egg or ceremony is waiting
   // Wild encounters (phase 44): one free a day, plus one per WILD_STEPS walked,
   // holding up to WILD_CHARGES_MAX from steps. Balls live here too, a count each.
-  uint8_t wildBalls[3] = { 0, 0, 0 };         // Poke, Great, Ultra (see wild.h)
+  uint8_t wildBalls[4] = { 0, 0, 0, 0 };      // Poke, Great, Ultra, Master (see wild.h). A save from
+                                              // before the Master Ball holds 3 bytes: they fill the front
   uint8_t wildCharges = 0;
   uint16_t wildStepBank = 0;                  // steps towards the next one
   uint32_t wildFreeDay = 0;                   // today() + 1 on the day the free one went

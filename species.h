@@ -64,6 +64,7 @@ static inline uint16_t spriteColor(char ch) {
     case 'G': return 0x3C49;  // #3c8a4c
     case 'd': return 0x3BEC;  // #3f7e62
     case 'p': return 0xF454;  // #f08aa4
+    case 'v': return 0x8A77;  // #8a4fbf  purple (the Master Ball)
     case 'P': return 0xC2F0;  // #c75f80
     case 'b': return 0x7E3D;  // #7cc4ea
     case 'B': return 0x4C98;  // #4f93c4
@@ -2315,7 +2316,25 @@ static const char* const SPR_BALL_ULTRA[16] = {  // 16x16
   ".....kkkkkk.....",
   "................",
 };
-static const char* const* const SPR_BALLS[3] = { SPR_BALL_POKE, SPR_BALL_GREAT, SPR_BALL_ULTRA };
+static const char* const SPR_BALL_MASTER[16] = {  // 16x16, never sold: found only
+  "................",
+  ".....kkkkkk.....",
+  "...kkvvvvvvkk...",
+  "..kvvvvvvvvvvk..",
+  "..kpvwvvvvwvpk..",
+  ".kppvwwvvwwvppk.",
+  ".kvvvwvwwvwvvvk.",
+  ".kkkkkkwwkkkkkk.",
+  ".kkkkkkwwkkkkkk.",
+  ".kwwwwwkkwwwwwk.",
+  ".kwwwwwwwwwwwwk.",
+  "..kwwwwwwwwwwk..",
+  "..ksssssssssssk.",
+  "...kkssssssskk..",
+  ".....kkkkkk.....",
+  "................",
+};
+static const char* const* const SPR_BALLS[4] = { SPR_BALL_POKE, SPR_BALL_GREAT, SPR_BALL_ULTRA, SPR_BALL_MASTER };   // by wildBalls index
 static const char* const SPR_PLACE_TRIP[16] = {  // 16x16
   "................",
   ".....kkkkkk.....",

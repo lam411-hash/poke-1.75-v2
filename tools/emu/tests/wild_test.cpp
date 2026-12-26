@@ -307,6 +307,18 @@ static void flowTests() {
   ck(pet.wildBalls[0] == pk && !btlOver && btlMsgCount == 1, "team and box full: the ball is not spent");
   closeBattle();
 
+  // a Master Ball always catches -- even a legendary at full health, where a Poke Ball is 5%
+  ck(wildCaptureChance(R_LEGENDARIO, 100, 100, WILD_BALL_PCT[WILD_BALL_MASTER], 0) == 100, "a Master Ball: 100%, legendary at full health");
+  ck(wildCaptureChance(R_LEGENDARIO, 100, 100, WILD_BALL_PCT[0], 0) == 5, "(a Poke Ball there: 5%)");
+  readyBall();
+  startWildBattle();
+  btlFoe.hp = btlFoe.maxHp;
+  pet.wildBalls[WILD_BALL_MASTER] = 1;
+  party.boxReleaseAt(0);                                 // room in the box (the team and box are full here)
+  btlThrowWith(WILD_BALL_MASTER, 99);                    // the worst roll there is
+  ck(btlOver && btlWon && pet.wildBalls[WILD_BALL_MASTER] == 0, "the worst roll still catches with a Master Ball, and uses it");
+  closeBattle();
+
   // winning it always finds one item
   readyBall();
   startWildBattle();

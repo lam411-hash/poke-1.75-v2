@@ -167,7 +167,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "TRINEO", "CASCADA", "CORREDOR", "CUCU", "RITMO", "TOQUES", "LIMPIEZA", "ESCUDO", "CAMBIOS", "Inclina o arrastra: esquiva", "Manten pulsado: en la franja", "Toca para saltar", "Toca el lado donde asoma", "Repite el ritmo", "Toca la pelota: que no caiga", "Frota las manchas", "Gira el escudo con el dedo", "Cambia en la zona verde", "Escucha...", "Corriente de carga", "Carga ahora", "valor de fabrica", "No superes los mAh de tu bateria", "Cargar mas rapido calienta la bateria", "Escritorio", "Modo escritorio", "Enchufado, tu Pokemon sigue a la vista", "Jugar y cuidarlo cuentan como pasos", "Girar pantalla", "Modo clase", "Sin sonido ni alarma", "Ajustes y soltar quedan con llave", "Elige 4 numeros", "Codigo", "Si lo olvidas: usa el instalador web", "Con llave: modo clase", 
     // Settings > Walking (tools/walk_strings.py)
-    "PASEOS", "Pasos al gimnasio", "Una medalla por semana", "Mitad", "Cuarto", "Ninguno", "Siguiente lider: %u pasos", "Hierba alta: 1 cada %u pasos", "Hierba alta: siempre abierta", "Hallazgos de hoy: %u/%u", },
+    "PASEOS", "Pasos al gimnasio", "Una medalla por semana", "Mitad", "Cuarto", "Ninguno", "Siguiente lider: %u pasos", "Hierba alta: 1 cada %u pasos", "Hierba alta: siempre abierta", "Hallazgos de hoy: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Master Ball", },
   // ---------------- EN ----------------
   {
     "Evolving!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -329,7 +331,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "SLED RUN", "WATERFALL", "RUNNER", "PEEKABOO", "RHYTHM", "KEEPY-UP", "CLEAN UP", "SHIELD", "GEAR SHIFT", "Tilt or drag to dodge", "Hold to stay in the band", "Tap to jump", "Tap the side it peeks from", "Copy the rhythm", "Tap the ball, keep it up", "Rub the mud off", "Turn the shield with a finger", "Shift in the green", "Listen...", "Charge current", "Charging at", "chip default", "Do not exceed your battery mAh", "Faster charging warms the battery", "Desk", "Desk mode", "Plugged in, your Pokemon stays in view", "Games and care count as steps", "Turn screen", "Class mode", "No sound, not even the alarm", "Settings and letting go are locked", "Choose 4 digits", "Code", "Lost it? Use the web installer", "Locked: class mode", 
     // Settings > Walking (tools/walk_strings.py)
-    "WALKING", "Gym steps", "A badge a week", "Half", "Quarter", "None", "Next leader: %u steps", "Tall Grass: 1 per %u steps", "Tall Grass: always open", "Found on walks today: %u/%u", },
+    "WALKING", "Gym steps", "A badge a week", "Half", "Quarter", "None", "Next leader: %u steps", "Tall Grass: 1 per %u steps", "Tall Grass: always open", "Found on walks today: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Master Ball", },
   // ---------------- FR ----------------
   {
     "Il evolue!", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -490,7 +494,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "LUGE", "CASCADE", "COUREUR", "COUCOU", "RYTHME", "JONGLAGE", "NETTOYAGE", "BOUCLIER", "VITESSES", "Penche ou glisse: evite", "Appuie: reste dans la bande", "Touche pour sauter", "Touche le cote ou il se montre", "Repete le rythme", "Touche la balle: pas au sol", "Frotte les taches", "Tourne le bouclier du doigt", "Passe dans le vert", "Ecoute...", "Courant de charge", "Charge a", "valeur d usine", "Ne depasse pas les mAh de la batterie", "Charger plus vite chauffe la batterie", "Bureau", "Mode bureau", "Branche, ton Pokemon reste visible", "Jeux et soins comptent comme des pas", "Tourner l ecran", "Mode classe", "Sans son ni alarme", "Reglages et adieux verrouilles", "Choisis 4 chiffres", "Code", "Oublie ? Passe par l installateur web", "Verrouille : mode classe", 
     // Settings > Walking (tools/walk_strings.py)
-    "MARCHE", "Pas vers l'arene", "Un badge par semaine", "Moitie", "Quart", "Aucun", "Prochain champion : %u pas", "Hautes herbes : 1 tous les %u pas", "Hautes herbes : toujours ouvertes", "Trouvailles du jour : %u/%u", },
+    "MARCHE", "Pas vers l'arene", "Un badge par semaine", "Moitie", "Quart", "Aucun", "Prochain champion : %u pas", "Hautes herbes : 1 tous les %u pas", "Hautes herbes : toujours ouvertes", "Trouvailles du jour : %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Master Ball", },
   // ---------------- DE ----------------
   {
     "Entwickelt sich!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -651,7 +657,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "SCHLITTEN", "WASSERFALL", "LAEUFER", "KUCKUCK", "RHYTHMUS", "JONGLIEREN", "SAUBER MACHEN", "SCHILD", "SCHALTEN", "Neigen oder ziehen: ausweichen", "Halten: im Streifen bleiben", "Tippen zum Springen", "Tippe die Seite, wo es lugt", "Wiederhole den Rhythmus", "Tippe den Ball: nicht fallen", "Reibe die Flecken weg", "Dreh den Schild mit dem Finger", "Im Gruenen schalten", "Hoer zu...", "Ladestrom", "Laden mit", "Werkseinstellung", "Nicht ueber die mAh des Akkus", "Schnelleres Laden erwaermt den Akku", "Schreibtisch", "Tischmodus", "Am Strom bleibt dein Pokemon zu sehen", "Spiele und Pflege zaehlen als Schritte", "Bild drehen", "Klassenmodus", "Kein Ton, auch kein Alarm", "Einstellungen und Freilassen gesperrt", "Waehle 4 Ziffern", "Code", "Vergessen? Nutze den Web-Installer", "Gesperrt: Klassenmodus", 
     // Settings > Walking (tools/walk_strings.py)
-    "LAUFEN", "Schritte zur Arena", "Ein Orden pro Woche", "Halb", "Viertel", "Keine", "Naechster Leiter: %u Schritte", "Hohes Gras: 1 alle %u Schritte", "Hohes Gras: immer offen", "Heute gefunden: %u/%u", },
+    "LAUFEN", "Schritte zur Arena", "Ein Orden pro Woche", "Halb", "Viertel", "Keine", "Naechster Leiter: %u Schritte", "Hohes Gras: 1 alle %u Schritte", "Hohes Gras: immer offen", "Heute gefunden: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Meisterball", },
   // ---------------- IT ----------------
   {
     "Si evolve!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -812,7 +820,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "SLITTA", "CASCATA", "CORRIDORE", "CUCU", "RITMO", "PALLEGGI", "PULIZIA", "SCUDO", "MARCE", "Inclina o trascina: schiva", "Tieni premuto: nella fascia", "Tocca per saltare", "Tocca il lato da cui spunta", "Ripeti il ritmo", "Tocca la palla: non farla cadere", "Strofina le macchie", "Gira lo scudo col dito", "Cambia nel verde", "Ascolta...", "Corrente di carica", "Carica a", "valore di fabbrica", "Non superare i mAh della batteria", "Caricare piu veloce scalda la batteria", "Scrivania", "Modo scrivania", "In carica, il tuo Pokemon resta in vista", "Giochi e cure contano come passi", "Gira schermo", "Modo classe", "Senza suono e allarme", "Impostazioni e addii bloccati", "Scegli 4 cifre", "Codice", "Dimenticato? Usa l installer web", "Bloccato: modo classe", 
     // Settings > Walking (tools/walk_strings.py)
-    "CAMMINATA", "Passi alla palestra", "Una medaglia a settimana", "Meta", "Quarto", "Nessuno", "Prossimo capopalestra: %u passi", "Erba alta: 1 ogni %u passi", "Erba alta: sempre aperta", "Trovati oggi: %u/%u", },
+    "CAMMINATA", "Passi alla palestra", "Una medaglia a settimana", "Meta", "Quarto", "Nessuno", "Prossimo capopalestra: %u passi", "Erba alta: 1 ogni %u passi", "Erba alta: sempre aperta", "Trovati oggi: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Master Ball", },
   // ---------------- PT ----------------
   {
     "Evoluindo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -973,7 +983,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "TRENO", "CASCATA", "CORREDOR", "ACHOU", "RITMO", "EMBAIXADINHAS", "LIMPEZA", "ESCUDO", "MARCHAS", "Incline ou arraste: desvie", "Segure: fique na faixa", "Toque para pular", "Toque o lado onde espia", "Repita o ritmo", "Toque a bola: nao deixe cair", "Esfregue as manchas", "Gire o escudo com o dedo", "Troque no verde", "Escute...", "Corrente de carga", "Carregando a", "valor de fabrica", "Nao passe dos mAh da bateria", "Carregar mais rapido aquece a bateria", "Mesa", "Modo mesa", "Na tomada, seu Pokemon fica visivel", "Jogos e cuidados contam como passos", "Girar tela", "Modo aula", "Sem som nem alarme", "Ajustes e soltar ficam trancados", "Escolha 4 numeros", "Codigo", "Esqueceu? Use o instalador web", "Trancado: modo aula", 
     // Settings > Walking (tools/walk_strings.py)
-    "CAMINHADA", "Passos ao ginasio", "Uma insignia por semana", "Metade", "Quarto", "Nenhum", "Proximo lider: %u passos", "Mato alto: 1 a cada %u passos", "Mato alto: sempre aberto", "Achados hoje: %u/%u", },
+    "CAMINHADA", "Passos ao ginasio", "Uma insignia por semana", "Metade", "Quarto", "Nenhum", "Proximo lider: %u passos", "Mato alto: 1 a cada %u passos", "Mato alto: sempre aberto", "Achados hoje: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Bola Mestra", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1136,7 +1148,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "雪橇", "瀑布", "奔跑", "躲猫猫", "节奏", "颠球", "清洁", "盾牌", "换挡", "倾斜或拖动来躲避", "按住保持在区域内", "点击跳跃", "点它探头的那边", "重复节奏", "点球别让它落地", "擦掉污渍", "用手指转动盾牌", "在绿区换挡", "听...", "充电电流", "当前充电", "出厂默认", "不要超过电池的mAh", "充电越快电池越热", "桌面", "桌面模式", "插电时宠物一直显示", "游戏和照顾都算步数", "旋转屏幕", "课堂模式", "没有声音，闹钟也不响", "设置和放生已锁定", "选4个数字", "密码", "忘了密码：请用网页安装器", "课堂模式已锁定", 
     // Settings > Walking (tools/walk_strings.py)
-    "散步", "道馆步数", "每周一枚徽章", "一半", "四分之一", "无", "下一位馆主: %u步", "草丛: 每%u步一次", "草丛: 随时开放", "今天散步找到: %u/%u", },
+    "散步", "道馆步数", "每周一枚徽章", "一半", "四分之一", "无", "下一位馆主: %u步", "草丛: 每%u步一次", "草丛: 随时开放", "今天散步找到: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "大师球", },
   // ---------------- KO ----------------
   {
     "진화 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1298,7 +1312,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "썰매", "폭포", "달리기", "까꿍", "리듬", "공 튀기기", "청소", "방패", "기어 변속", "기울이거나 끌어서 피하기", "누르고 있어 띠 안에", "탭해서 점프", "엿보는 쪽을 탭", "리듬을 따라 해", "공을 탭: 떨어지지 않게", "얼룩을 문질러", "손가락으로 방패 돌리기", "초록에서 변속", "들어 봐...", "충전 전류", "충전 중", "기본값", "배터리 mAh를 넘기지 마세요", "빠른 충전은 배터리를 뜨겁게 합니다", "책상", "책상 모드", "전원 연결 시 펫이 계속 보여요", "놀이와 돌봄도 걸음으로 세요", "화면 돌리기", "수업 모드", "소리도 알람도 없어요", "설정과 놓아주기 잠금", "숫자 4개를 고르세요", "암호", "잊었나요? 웹 설치기를 쓰세요", "수업 모드로 잠김", 
     // Settings > Walking (tools/walk_strings.py)
-    "걷기", "체육관 걸음", "주에 배지 하나", "절반", "4분의 1", "없음", "다음 관장: %u걸음", "풀숲: %u걸음마다 1번", "풀숲: 항상 열림", "오늘 산책 발견: %u/%u", },
+    "걷기", "체육관 걸음", "주에 배지 하나", "절반", "4분의 1", "없음", "다음 관장: %u걸음", "풀숲: %u걸음마다 1번", "풀숲: 항상 열림", "오늘 산책 발견: %u/%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "마스터볼", },
 };
 
 // Medal names in their three lengths [language][medal].

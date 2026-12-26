@@ -271,6 +271,8 @@ enum StrId : uint16_t {
   S_CLASS_TITLE, S_CLASS_H1, S_CLASS_H2, S_CLASS_NEW, S_CLASS_ASK, S_CLASS_FORGOT, S_CLASS_LOCKED,
   // Settings > Walking (tools/walk_strings.py)
   S_WALK_TITLE, S_WALK_GYM, S_WALK_WEEK, S_PRESET_HALF, S_PRESET_QUARTER, S_PRESET_NONE, S_WALK_GYM_FMT, S_WALK_GRASS_FMT, S_WALK_GRASS_FREE, S_WALK_FINDS_FMT,
+  // this repo's own strings (tools/walk_strings.py)
+  S_BALL_MASTER,
   STR_COUNT
 };
 

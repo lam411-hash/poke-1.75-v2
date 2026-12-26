@@ -141,7 +141,9 @@ void emuSetSpriteDir(const char *);
 void startBattle(int16_t dex, uint8_t lvl);
 extern Combatant btlYou, btlFoe;
 extern uint32_t btlLungeUntil[2], btlHitUntil[2];
-extern uint8_t btlMenu;
+#include "wild.h"
+extern uint8_t btlMenu, btlMsgCount;
+bool startWildBattle();
 void startTrainerBattle(uint8_t idx, bool hard);
 void onTap(int16_t x, int16_t y);   // the first-boot shots tap their way in
 extern bool gymOpen, playerOpen;
@@ -275,6 +277,11 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   else if (!strcmp(screen, "btlmenu")) { startTrainerBattle(3, false); }
   else if (!strcmp(screen, "btlswitch")) { startTrainerBattle(3, false); btlMenu = 2; }
   else if (!strcmp(screen, "btlmoves")) { startTrainerBattle(3, false); btlMenu = 1; }
+  else if (!strcmp(screen, "btlballs")) {    // a wild fight's ball menu, one of each (the Master Ball included)
+    pet.wildFreeDay = 0;
+    for (int k = 0; k < WILD_BALL_KINDS; k++) pet.wildBalls[k] = (uint8_t)(k + 1);
+    startWildBattle(); btlMenu = 4; btlMsgCount = 0;
+  }
   else if (!strcmp(screen, "battleanim")) {
     startBattle(9, 50);
     btlFoe.hp = btlFoe.maxHp / 3;      // bar mid-drain

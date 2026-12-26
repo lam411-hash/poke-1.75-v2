@@ -254,8 +254,10 @@ between new easy badges; OFF lets the next leader challenge as soon as the steps
 what the settings come to. Rematches and the hard ladder stay free either way.
 
 Every **500 steps** the walk finds something, up to **10 a day**, announced on the main
-screen: coins 25% (3-10, outside the daily coin cap), a shop food 30% (one of the nine the
-shop sells), a Poke Ball 20%, a Great Ball 8%, soap 9% or a seed 8%. A stack already at 99
+screen: coins 25% (3-10, outside the daily coin cap), a shop food 15% (one of the nine the
+shop sells), a Poke Ball 25%, a Great Ball 13%, an Ultra Ball 6%, a **Master Ball** 1%, soap 8%
+or a seed 7%. A Master Ball always catches, even a legendary at full health; it is never sold,
+only found, and sits in the fourth slot of the battle's ball menu. A stack already at 99
 gives coins instead. The settings, the day's finds and the steps towards the next one are in
 the backup; a backup from before them restores with everything at Normal and the week ON.
 
@@ -378,8 +380,8 @@ times that when the foe is nearly fainted, and 95% at most. A Great Ball is 1.5 
 Poke Ball and an Ultra Ball 2 times; they cost 5, 15 and 30 coins, and everyone starts
 with 5 Poke Balls. Each walking rank adds +1% to catching and makes a shiny more likely.
 **Every win and every catch finds one item** (`WILD_DROP_PCT` 100), from the same pool and
-odds as the finds on the walk: coins 25% (3-10), a shop food 30%, a Poke Ball 20%, a Great
-Ball 8%, soap 9%, a seed 8%; a stack at 99 gives coins. These do not count towards the
+odds as the finds on the walk: coins 25% (3-10), a shop food 15%, a Poke Ball 25%, a Great
+Ball 13%, an Ultra Ball 6%, a Master Ball 1%, soap 8%, a seed 7%; a stack at 99 gives coins. These do not count towards the
 walk's 10 a day. Losing or running finds nothing. The foe never runs away, and running
 always works.
 

@@ -6,11 +6,14 @@
 // wild_test can pin each curve at its limits. The formulas follow eperdeme's fork
 // (MIT), which took the design from nzlov's (MIT).
 
-#define WILD_BALL_KINDS 3
+#define WILD_BALL_KINDS 4      // Poke, Great, Ultra, Master: the index is what "wbal" stores (append only)
+#define WILD_BALL_SHOP 3       // the shop sells the first three; a Master Ball is only ever found
+#define WILD_BALL_MASTER 3
+#define WILD_MASTER_PCT 0xFFFF // a ball strength no other ball has: it always catches
 
 // A ball's strength, as a percentage of a Poke Ball's.
-static const uint16_t WILD_BALL_PCT[WILD_BALL_KINDS] = { 100, 150, 200 };
-static const uint16_t WILD_BALL_PRICE[WILD_BALL_KINDS] = { 5, 15, 30 };
+static const uint16_t WILD_BALL_PCT[WILD_BALL_KINDS] = { 100, 150, 200, WILD_MASTER_PCT };
+static const uint16_t WILD_BALL_PRICE[WILD_BALL_KINDS] = { 5, 15, 30, 0 };   // 0: not for sale
 
 #define WILD_LEVEL_SPREAD 5    // a foe stays this close to the player's level
 #define WILD_CATCH_MAX 95      // never certain: a ball is always a small gamble
@@ -23,6 +26,7 @@ static const uint16_t WILD_BALL_PRICE[WILD_BALL_KINDS] = { 5, 15, 30 };
 // lifetime walking rank, worth +1% each.
 inline uint8_t wildCaptureChance(uint8_t rarity, uint16_t hp, uint16_t maxHp, uint16_t ballPct, uint8_t rank) {
   if (!maxHp || !hp || !ballPct) return 0;
+  if (ballPct == WILD_MASTER_PCT) return 100;   // the one certain throw (past WILD_CATCH_MAX on purpose)
   if (hp > maxHp) hp = maxHp;
   uint32_t base;
   switch (rarity) {
