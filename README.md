@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://lam411-hash.github.io/poke-1.75-v2/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.90--walk-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.90--walk2-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -91,6 +91,7 @@ Built on crenberries428's 3.14, all in 8 languages:
 - **A steps panel**: today, your last 7 days, the road to the gym, the adventure route and every step you've ever walked.
 - **Walking prizes**: coins at 5 000, 10 000 and on up to a million steps walked in total, once each.
 - **Finds on the way**: every 500 steps the walk turns up something (a Poke Ball or Great Ball, a shop food, soap, a seed or a few coins), up to 10 a day.
+- **Tall Grass finds**: every wild win and every catch finds one item from the same pool (it used to be a 30% chance of a Poke Ball after a win only).
 - **Settings > Walking**: the steps to the gym and to the Tall Grass can each be Normal, Half, Quarter or None, and the one-badge-a-week wait can be switched off. Old backups restore with everything at Normal.
 - **A warning beep** when a need is very low, and **quiet nights**: from 21:00 to 07:00 the ball makes no sound by itself.
 - **The Nursery**: two favourites from the party or box leave an egg for the next raising.

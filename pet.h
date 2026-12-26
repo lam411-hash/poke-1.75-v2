@@ -1398,6 +1398,9 @@ public:
   // so a test can pin every branch. A full stack becomes coins rather than nothing.
   static uint8_t findKindForRoll(uint8_t roll);
   void walkFind(uint8_t roll, uint8_t sub);  // gives one find and records it to announce
+  // Gives one item from the finds pool; returns its FindKind and sets what (the food,
+  // or the coins). Records nothing, so a walk find waiting to be told is not replaced.
+  uint8_t giveFind(uint8_t roll, uint8_t sub, uint8_t &what);
   uint8_t findsTodayCount() const { return findDay == today() ? findsToday : 0; }
   bool buyBall(uint8_t kind);
   bool useBall(uint8_t kind);                 // false if there are none of that kind

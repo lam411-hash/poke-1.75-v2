@@ -868,6 +868,15 @@ uint8_t Pet::findKindForRoll(uint8_t roll) {
 }
 
 void Pet::walkFind(uint8_t roll, uint8_t sub) {
+  uint8_t what = 0;
+  findKind = giveFind(roll, sub, what);
+  findWhat = what;
+  if (findNew < 255) findNew++;
+}
+
+// One item from the finds pool, into the bag. Shared by the walk and the tall grass
+// (a win or a catch), so the two can never disagree on what can be found or how often.
+uint8_t Pet::giveFind(uint8_t roll, uint8_t sub, uint8_t &whatOut) {
   uint8_t k = findKindForRoll(roll), what = 0;
   switch (k) {
     case FIND_FOOD:
@@ -884,10 +893,9 @@ void Pet::walkFind(uint8_t roll, uint8_t sub) {
     what = (uint8_t)(3 + sub % 8);              // 3..10 coins, outside the daily cap like the step coins
     earnCoins(what, false);
   }
-  findKind = k;
-  findWhat = what;
-  if (findNew < 255) findNew++;
-  pendingSave = true;                           // the item and the day's count are written together
+  whatOut = what;
+  pendingSave = true;                           // the item (and a walk's day count) are written together
+  return k;
 }
 
 // Desk mode: something it did instead of a walk, up to the day's goal.

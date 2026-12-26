@@ -14,7 +14,7 @@ static const uint16_t WILD_BALL_PRICE[WILD_BALL_KINDS] = { 5, 15, 30 };
 
 #define WILD_LEVEL_SPREAD 5    // a foe stays this close to the player's level
 #define WILD_CATCH_MAX 95      // never certain: a ball is always a small gamble
-#define WILD_DROP_PCT 30       // the chance of finding a Poke Ball after a win
+#define WILD_DROP_PCT 100      // the chance of finding an item (the walk's finds pool) after a win OR a catch
 #define WILD_SHINY_FLOOR 20    // every IV of a shiny is at least this
 #define WILD_SHINY_ODDS 4096
 

@@ -376,8 +376,12 @@ Pokemon to the team, or the box if the team is full, and to the Pokedex. Catch c
 a Poke Ball at full health: common 30%, evolved 24%, rare 18%, legendary 5%, up to 1.8
 times that when the foe is nearly fainted, and 95% at most. A Great Ball is 1.5 times a
 Poke Ball and an Ultra Ball 2 times; they cost 5, 15 and 30 coins, and everyone starts
-with 5 Poke Balls. Each walking rank adds +1% to catching and makes a shiny more likely. A
-win can also find a Poke Ball. The foe never runs away, and running always works.
+with 5 Poke Balls. Each walking rank adds +1% to catching and makes a shiny more likely.
+**Every win and every catch finds one item** (`WILD_DROP_PCT` 100), from the same pool and
+odds as the finds on the walk: coins 25% (3-10), a shop food 30%, a Poke Ball 20%, a Great
+Ball 8%, soap 9%, a seed 8%; a stack at 99 gives coins. These do not count towards the
+walk's 10 a day. Losing or running finds nothing. The foe never runs away, and running
+always works.
 
 ### Out and about (phase 10)
 The map is a grid of eight places now.

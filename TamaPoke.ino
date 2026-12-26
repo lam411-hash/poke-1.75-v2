@@ -67,7 +67,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.90-walk"
+#define FW_VERSION "3.14-funpack.90-walk2"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -434,6 +434,7 @@ char fpToastText[48] = "";    // set: shown instead of fpToast
 uint16_t fpToastColor = 0;
 uint32_t fpToastUntil = 0;
 void walkFindToast();         // says what the walk just found (next to foodName)
+void findText(char *out, size_t n, uint8_t kind, uint8_t what);   // "It found: X" (next to foodName)
 // Coins: the two panels behind the top buttons
 bool missionsOpen = false;
 bool walletOpen = false;
@@ -7121,6 +7122,16 @@ static void btlSay(const char *fmt, ...) {
   btlMsgCount++;
 }
 
+// The tall grass: a win or a catch finds one item, WILD_DROP_PCT of the time.
+static void btlWildFind() {
+  if ((int)random(100) >= WILD_DROP_PCT) return;
+  uint8_t what = 0;
+  const uint8_t k = pet.giveFind((uint8_t)random(100), (uint8_t)random(256), what);
+  char b[48];
+  findText(b, sizeof(b), k, what);
+  btlSay("%s", b);
+}
+
 // Turns a TurnLog into narration. Everything here was already decided by the
 // engine -- nothing is recomputed, so the text can never disagree with the maths.
 // Picks the cue for an action from the TurnLog, so the sound can never
@@ -7520,6 +7531,7 @@ void btlThrowWith(uint8_t kind, uint8_t roll) {
   sfxPlay(SFX_MEDAL);
   btlSay(T(S_WILD_CAUGHT), btlFoe.name);
   if (!toTeam) btlSay("%s", T(S_WILD_TO_BOX));
+  btlWildFind();                              // a catch finds something too
 }
 
 // The guest's whole turn: copy in what the host resolved and play the same
@@ -7732,10 +7744,7 @@ static void btlResolve(uint8_t yourMove) {
     if (btlLink) { btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE)); return; }
     if (btlWon && btlTrainer >= 0) { btlWinUntil = millis() + 60000; return; }
     btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE));
-    if (btlWon && btlWild && random(100) < WILD_DROP_PCT) {
-      pet.addBall(0);
-      btlSay("%s", T(S_WILD_DROP));
-    }
+    if (btlWon && btlWild) btlWildFind();     // won by knocking it out
   }
 }
 
@@ -12872,19 +12881,26 @@ static StrId foodName(uint8_t f) {
   return T_[f % FOOD_COUNT];
 }
 
-// The walk found something (Pet::walkFind): "It found: SOAP", or the coins.
+// What a find is called: "It found: SOAP", or "It found 7 coins!". One wording for
+// the walk's toast and the tall grass's battle line.
+void findText(char *out, size_t n, uint8_t kind, uint8_t what) {
+  if (kind == FIND_COINS) { snprintf(out, n, T(S_PARK_COINS_FMT), (unsigned)what); return; }
+  StrId nm = kind == FIND_FOOD ? foodName(what)
+           : kind == FIND_BALL ? S_BALL_POKE
+           : kind == FIND_GREAT ? S_BALL_GREAT
+           : kind == FIND_SOAP ? S_SOAP : S_SEED;
+  snprintf(out, n, T(S_ADV_FOOD_FMT), T(nm));
+}
+
+// The walk found something (Pet::walkFind).
 void walkFindToast() {
   if (pet.findKind == FIND_COINS) {
     fpShowToast(S_PARK_COINS_FMT, UI_BAR_OK);
     fpToastNum = pet.findWhat;
     return;
   }
-  StrId n = pet.findKind == FIND_FOOD ? foodName(pet.findWhat)
-          : pet.findKind == FIND_BALL ? S_BALL_POKE
-          : pet.findKind == FIND_GREAT ? S_BALL_GREAT
-          : pet.findKind == FIND_SOAP ? S_SOAP : S_SEED;
   fpShowToast(S_ADV_FOOD_FMT, UI_BAR_OK);
-  snprintf(fpToastText, sizeof(fpToastText), T(S_ADV_FOOD_FMT), T(n));
+  findText(fpToastText, sizeof(fpToastText), pet.findKind, pet.findWhat);
 }
 
 static uint16_t foodCatTotal(uint8_t c) {
