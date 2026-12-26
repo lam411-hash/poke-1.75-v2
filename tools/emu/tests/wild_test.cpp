@@ -199,18 +199,21 @@ static void readyBall() {
   battleOpen = false;
   fpToastUntil = 0;
 }
-// Everything a find can put in the bag, coins counted as one each: one find
-// raises it by exactly 1 (an item) or by 3-10 (coins).
-static uint32_t bagItems() {
-  uint32_t n = pet.wildBalls[0] + pet.wildBalls[1] + pet.soapCount + pet.seedCount;
+// What the Tall Grass may find: balls and potions. Everything else (food, soap,
+// seeds, coins) must stay exactly as it was.
+static uint32_t grassItems() {
+  uint32_t n = 0;
+  for (int k = 0; k < WILD_BALL_KINDS; k++) n += pet.wildBalls[k];
+  for (int k = 0; k < POTION_KINDS; k++) n += pet.potions[k];
+  return n;
+}
+static uint32_t otherItems() {
+  uint32_t n = pet.soapCount + pet.seedCount + pet.coins;
   for (int f = 0; f < FOOD_SHOP_COUNT; f++) n += pet.foodCount[f];
   return n;
 }
-static bool foundOne(uint32_t items0, uint32_t coins0, uint32_t ballsSpent) {
-  const uint32_t items = bagItems() + ballsSpent, coins = pet.coins;
-  const bool item = items == items0 + 1 && coins == coins0;
-  const bool cash = items == items0 && coins >= coins0 + 3 && coins <= coins0 + 10;
-  return item != cash;          // exactly one of the two
+static bool foundOne(uint32_t grass0, uint32_t other0, uint32_t ballsSpent) {
+  return grassItems() + ballsSpent == grass0 + 1 && otherItems() == other0;   // one ball or potion, nothing else
 }
 static void closeBattle() { battleOpen = false; btlOver = false; btlMenu = 0; btlMsgCount = 0; }
 
@@ -269,10 +272,10 @@ static void flowTests() {
   uint8_t team = party.count(), boxN = party.boxCount();
   int16_t dex = btlFoe.dex;
   pet.dexReg[(dex - 1) >> 3] &= ~(1 << ((dex - 1) & 7));
-  uint32_t it0 = bagItems(), co0 = pet.coins;
+  uint32_t it0 = grassItems(), co0 = otherItems();
   btlThrowWith(0, 0);
   ck(btlOver && btlWon, "a catch ends the fight");
-  ck(foundOne(it0, co0, 1), "a catch always finds one item (or a few coins)");
+  ck(foundOne(it0, co0, 1), "a catch always finds one ball or potion, and nothing else");
   ck(btlMsgCount >= 2 && strstr(btlMsg[btlMsgCount - 1], "found"), "and says what it found");
   ck(party.count() == team + 1 && party.boxCount() == boxN, "it joins the team");
   ck(pet.isRegistered(dex), "and the Pokedex");
@@ -324,7 +327,7 @@ static void flowTests() {
   startWildBattle();
   btlMsgCount = 0;
   btlFoe.hp = 1;
-  uint32_t coins = pet.coins, items0 = bagItems();
+  uint32_t coins = otherItems(), items0 = grassItems();
   uint8_t mv = 0;
   for (int i = 0; i < MOVE_SLOTS; i++) if (btlYou.moves[i]) { mv = (uint8_t)i; break; }
   btlMenu = 1;
@@ -333,16 +336,17 @@ static void flowTests() {
     battleTap(69 + 60 + (mv % 2) * 168, 274 + 20 + (mv / 2) * 52);
   }
   ck(btlOver && btlWon, "a win ends the fight");
-  ck(foundOne(items0, coins, 0), "a win always finds one item (or a few coins), never more");
+  ck(foundOne(items0, coins, 0), "a win always finds one ball or potion, never food, coins, soap or seeds");
   ck(btlMsgCount >= 1 && strstr(btlMsg[btlMsgCount - 1], "found"), "and says what it found");
-  // over many wins, the whole pool turns up, not just Poke Balls
+  // over many wins: balls AND potions turn up, and nothing else ever does
   {
-    uint32_t sawSoap = 0, sawFood = 0, sawGreat = 0, wins = 0;
+    uint32_t sawBall = 0, sawPotion = 0, wins = 0;
+    const uint32_t other0 = otherItems();
     for (int f = 0; f < 60; f++) {
       closeBattle(); readyBall(); pet.wildFreeDay = 0;
       if (!startWildBattle()) continue;
-      uint32_t s0 = pet.soapCount, g0 = pet.wildBalls[1], fo0 = 0;
-      for (int k = 0; k < FOOD_SHOP_COUNT; k++) fo0 += pet.foodCount[k];
+      uint32_t b0 = pet.wildBalls[0] + pet.wildBalls[1] + pet.wildBalls[2] + pet.wildBalls[3];
+      uint32_t p0 = pet.potions[0] + pet.potions[1] + pet.potions[2];
       for (int tries = 0; tries < 30 && !btlOver; tries++) {
         btlYou.hp = btlYou.maxHp; btlFoe.hp = 1; btlMsgCount = 0; btlMenu = 1;
         for (int i = 0; i < MOVE_SLOTS; i++) if (btlYou.moves[i]) { mv = (uint8_t)i; break; }
@@ -350,12 +354,12 @@ static void flowTests() {
       }
       if (!btlWon) continue;
       wins++;
-      uint32_t fo = 0;
-      for (int k = 0; k < FOOD_SHOP_COUNT; k++) fo += pet.foodCount[k];
-      sawSoap += pet.soapCount > s0; sawGreat += pet.wildBalls[1] > g0; sawFood += fo > fo0;
+      sawBall += pet.wildBalls[0] + pet.wildBalls[1] + pet.wildBalls[2] + pet.wildBalls[3] > b0;
+      sawPotion += pet.potions[0] + pet.potions[1] + pet.potions[2] > p0;
     }
-    printf("      60 fights: %u wins, food %u, soap %u, great balls %u\n", (unsigned)wins, (unsigned)sawFood, (unsigned)sawSoap, (unsigned)sawGreat);
-    ck(wins >= 30 && sawFood && sawSoap && sawGreat, "the finds are any item, not only Poke Balls");
+    printf("      60 fights: %u wins, a ball %u times, a potion %u times\n", (unsigned)wins, (unsigned)sawBall, (unsigned)sawPotion);
+    ck(wins >= 30 && sawBall + sawPotion == wins && sawBall > wins / 5 && sawPotion > wins / 5, "every win: a ball or a potion, both turning up");
+    ck(otherItems() == other0, "and never food, coins, soap or seeds, in 60 fights");
   }
   closeBattle();
 
@@ -408,7 +412,10 @@ static void flowTests() {
   ck(!btlWild, "a gym fight is not wild");
   btlMsgCount = 0; btlMenu = 0;
   battleTap(240 + 60, 274 + 20);
-  ck(btlMenu == 1, "there the whole top row is FIGHT");
+  ck(btlMenu == 6, "there the top row's right half is ITEM (the potions), not BALLS");
+  btlMenu = 0;
+  battleTap(69 + 60, 274 + 20);
+  ck(btlMenu == 1, "and its left half is FIGHT");
   closeBattle();
 
   // the tile

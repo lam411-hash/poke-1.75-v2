@@ -379,10 +379,20 @@ a Poke Ball at full health: common 30%, evolved 24%, rare 18%, legendary 5%, up 
 times that when the foe is nearly fainted, and 95% at most. A Great Ball is 1.5 times a
 Poke Ball and an Ultra Ball 2 times; they cost 5, 15 and 30 coins, and everyone starts
 with 5 Poke Balls. Each walking rank adds +1% to catching and makes a shiny more likely.
-**Every win and every catch finds one item** (`WILD_DROP_PCT` 100), from the same pool and
-odds as the finds on the walk: coins 25% (3-10), a shop food 15%, a Poke Ball 25%, a Great
-Ball 13%, an Ultra Ball 6%, a Master Ball 1%, soap 8%, a seed 7%; a stack at 99 gives coins. These do not count towards the
-walk's 10 a day. Losing or running finds nothing. The foe never runs away, and running
+**Every win and every catch finds one item** (`WILD_DROP_PCT` 100), and in the grass it is
+only ever a ball or a potion, half and half (`Pet::grassFindKindForRoll`): Poke Ball 28%,
+Great Ball 14%, Ultra Ball 7%, Master Ball 1%, Potion 30%, Super Potion 15%, Hyper Potion 5%.
+A stack at 99 passes to the next kind down the list; with everything at 99 there is nothing.
+No food, coins, soap or seeds come from the grass, and these do not count towards the
+walk's 10 a day.
+
+**Potions** heal 20 (Potion), 50 (Super) and 200 HP (Hyper), never past full and never a
+fainted one (that is the Pokemon Center). In a fight, a trainer's menu has **FIGHT | ITEM**
+and a wild fight's ball menu has a **POTIONS** button; a potion heals whoever is fighting and
+costs the turn, like a throw. A full-health one refuses without spending anything. Not over
+LAN, whose messages carry only moves and switches. Between fights, a team member's sheet
+(tap it on the party screen) has a **POTION** button that uses the weakest potion that heals
+it fully, else the strongest you have. The live pet heals in battle or at the Center. Losing or running finds nothing. The foe never runs away, and running
 always works.
 
 ### Out and about (phase 10)

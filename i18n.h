@@ -273,6 +273,10 @@ enum StrId : uint16_t {
   S_WALK_TITLE, S_WALK_GYM, S_WALK_WEEK, S_PRESET_HALF, S_PRESET_QUARTER, S_PRESET_NONE, S_WALK_GYM_FMT, S_WALK_GRASS_FMT, S_WALK_GRASS_FREE, S_WALK_FINDS_FMT,
   // this repo's own strings (tools/walk_strings.py)
   S_BALL_MASTER,
+  // this repo's own strings (tools/walk_strings.py)
+  S_POTION, S_POTION_SUPER, S_POTION_HYPER, S_BTL_ITEM, S_BTL_POTIONS, S_POTION_HEALED_FMT, S_POTION_FULL_FMT, S_POTION_FAINTED, S_POTION_NONE, S_USE_POTION_FMT,
+  // this repo's own strings (tools/walk_strings.py)
+  S_BTL_BACK,
   STR_COUNT
 };
 

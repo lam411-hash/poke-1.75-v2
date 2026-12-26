@@ -41,6 +41,35 @@ inline uint8_t wildCaptureChance(uint8_t rarity, uint16_t hp, uint16_t maxHp, ui
   return chance > WILD_CATCH_MAX ? WILD_CATCH_MAX : (uint8_t)chance;
 }
 
+// Potions: found in the Tall Grass, used in battle or from the party screen.
+#define POTION_KINDS 3         // Potion, Super Potion, Hyper Potion: the index is what "ptn" stores (append only)
+static const uint16_t POTION_HEAL[POTION_KINDS] = { 20, 50, 200 };   // HP, as in the games
+
+// Health is kept between fights as a percentage (Pet::hpPct, Party::hpPct). THE two
+// conversions, used by the battle and by the party screen's potion alike.
+inline uint16_t hpFromPct(uint16_t maxHp, uint8_t pct) {
+  if (pct >= 100) return maxHp;
+  if (!pct) return 0;
+  uint32_t hp = ((uint32_t)maxHp * pct + 50) / 100;
+  return (uint16_t)(hp < 1 ? 1 : hp);
+}
+inline uint8_t pctFromHp(uint16_t hp, uint16_t maxHp) {
+  if (!hp) return 0;
+  if (hp >= maxHp) return 100;
+  uint32_t p = ((uint32_t)hp * 100 + maxHp - 1) / maxHp;
+  return (uint8_t)(p < 1 ? 1 : (p > 99 ? 99 : p));   // a living one never reads 0, nor a hurt one 100
+}
+// Which potion the party screen uses: the weakest that heals it fully, else the
+// strongest there is -- so a Hyper Potion is never spent where a Potion would do.
+// -1: none to use (fainted, already full, or no potions). Fainting is for the Center.
+inline int8_t potionPick(uint8_t pct, uint16_t maxHp, const uint8_t have[POTION_KINDS]) {
+  if (!pct || pct >= 100 || !maxHp) return -1;
+  const uint16_t missing = (uint16_t)(maxHp - hpFromPct(maxHp, pct));
+  for (int k = 0; k < POTION_KINDS; k++) if (have[k] && POTION_HEAL[k] >= missing) return (int8_t)k;
+  for (int k = POTION_KINDS - 1; k >= 0; k--) if (have[k]) return (int8_t)k;
+  return -1;
+}
+
 // Each rank adds one more chance in 4096: 1 in 4096 for a beginner, 1 in 455 for a legend.
 inline bool wildShinyForRoll(uint32_t roll, uint8_t rank) {
   return (roll % WILD_SHINY_ODDS) < (uint32_t)rank + 1;

@@ -67,7 +67,7 @@ const SaveField SAVE_FIELDS[] = {
   { "advR", SK_U8 },    { "advN", SK_U8 },    { "advS", SK_U32 },   { "gymS", SK_U16 },   { "gymV", SK_U8 },    { "gymW", SK_U32 },
   // Settings > Walking and the finds on the way (absent in an older backup: defaults)
   { "gymP", SK_U8 },    { "wldP", SK_U8 },    { "gymWk", SK_BOOL }, { "fndB", SK_U16 },
-  { "fndD", SK_U32 },   { "fndN", SK_U8 },
+  { "fndD", SK_U32 },   { "fndN", SK_U8 },    { "ptn", SK_BYTES },
     { "fshd", SK_U32 },
   { "fshn", SK_U8 },    { "alOn", SK_BOOL },  { "alH", SK_U8 },     { "alM", SK_U8 },
   { "alD", SK_U32 },    { "brD", SK_U32 },    { "chrD", SK_U32 },   { "chrB", SK_U8 },

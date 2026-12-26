@@ -345,7 +345,7 @@ enum StepPreset : uint8_t { STEPS_NORMAL = 0, STEPS_HALF, STEPS_QUARTER, STEPS_N
 #define FIND_STEPS 500
 #define FINDS_PER_DAY 10
 enum FindKind : uint8_t { FIND_NONE = 0, FIND_COINS, FIND_FOOD, FIND_BALL, FIND_GREAT, FIND_SOAP, FIND_SEED,
-                          FIND_ULTRA, FIND_MASTER, FIND_KINDS };   // append only
+                          FIND_ULTRA, FIND_MASTER, FIND_POTION, FIND_SUPER, FIND_HYPER, FIND_KINDS };   // append only
 #define QUEST_COINS 30
 #define EASTER_EGGS_PER_DAY 5
 // Trophies: lifetime goals, each pays TROPHY_COINS once. Append at the END:
@@ -1403,6 +1403,14 @@ public:
   // Gives one item from the finds pool; returns its FindKind and sets what (the food,
   // or the coins). Records nothing, so a walk find waiting to be told is not replaced.
   uint8_t giveFind(uint8_t roll, uint8_t sub, uint8_t &what);
+  // The Tall Grass's own pool (a win or a catch): balls and potions only. Half and
+  // half: Poke 28, Great 14, Ultra 7, Master 1; Potion 30, Super 15, Hyper 5.
+  static uint8_t grassFindKindForRoll(uint8_t roll);
+  // Gives one; a full stack (99) moves on to the next kind down the list, and only
+  // if every stack is full is it FIND_NONE. Nothing else is ever given here.
+  uint8_t giveGrassFind(uint8_t roll);
+  uint8_t potions[3] = { 0, 0, 0 };           // Potion, Super, Hyper (wild.h POTION_*), "ptn"
+  bool usePotion(uint8_t kind);               // false if there are none of that kind
   uint8_t findsTodayCount() const { return findDay == today() ? findsToday : 0; }
   bool buyBall(uint8_t kind);
   bool useBall(uint8_t kind);                 // false if there are none of that kind

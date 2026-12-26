@@ -169,7 +169,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "PASEOS", "Pasos al gimnasio", "Una medalla por semana", "Mitad", "Cuarto", "Ninguno", "Siguiente lider: %u pasos", "Hierba alta: 1 cada %u pasos", "Hierba alta: siempre abierta", "Hallazgos de hoy: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "Master Ball", },
+    "Master Ball", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Pocion", "Superpocion", "Hiperpocion", "OBJETO", "POCIONES", "%s recupero %u PS!", "%s ya esta sano!", "Debilitado: solo el Centro Pokemon", "No tienes pociones", "POCION x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "ATRAS", },
   // ---------------- EN ----------------
   {
     "Evolving!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -333,7 +337,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "WALKING", "Gym steps", "A badge a week", "Half", "Quarter", "None", "Next leader: %u steps", "Tall Grass: 1 per %u steps", "Tall Grass: always open", "Found on walks today: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "Master Ball", },
+    "Master Ball", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Potion", "Super Potion", "Hyper Potion", "ITEM", "POTIONS", "%s recovered %u HP!", "%s is already healthy!", "Fainted: only the Pokemon Center", "No potions", "POTION x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "BACK", },
   // ---------------- FR ----------------
   {
     "Il evolue!", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -496,7 +504,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "MARCHE", "Pas vers l'arene", "Un badge par semaine", "Moitie", "Quart", "Aucun", "Prochain champion : %u pas", "Hautes herbes : 1 tous les %u pas", "Hautes herbes : toujours ouvertes", "Trouvailles du jour : %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "Master Ball", },
+    "Master Ball", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Potion", "Super Potion", "Hyper Potion", "OBJET", "POTIONS", "%s recupere %u PV !", "%s est deja en forme !", "K.O. : seul le Centre Pokemon", "Pas de potions", "POTION x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "RETOUR", },
   // ---------------- DE ----------------
   {
     "Entwickelt sich!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -659,7 +671,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "LAUFEN", "Schritte zur Arena", "Ein Orden pro Woche", "Halb", "Viertel", "Keine", "Naechster Leiter: %u Schritte", "Hohes Gras: 1 alle %u Schritte", "Hohes Gras: immer offen", "Heute gefunden: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "Meisterball", },
+    "Meisterball", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Trank", "Supertrank", "Hypertrank", "ITEM", "TRAENKE", "%s erhielt %u KP!", "%s ist schon fit!", "Besiegt: nur das Pokemon-Center", "Keine Traenke", "TRANK x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "ZURUECK", },
   // ---------------- IT ----------------
   {
     "Si evolve!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -822,7 +838,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "CAMMINATA", "Passi alla palestra", "Una medaglia a settimana", "Meta", "Quarto", "Nessuno", "Prossimo capopalestra: %u passi", "Erba alta: 1 ogni %u passi", "Erba alta: sempre aperta", "Trovati oggi: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "Master Ball", },
+    "Master Ball", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Pozione", "Superpozione", "Iperpozione", "STRUMENTO", "POZIONI", "%s recupera %u PS!", "%s sta gia bene!", "Esausto: solo il Centro Pokemon", "Niente pozioni", "POZIONE x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "INDIETRO", },
   // ---------------- PT ----------------
   {
     "Evoluindo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -985,7 +1005,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "CAMINHADA", "Passos ao ginasio", "Uma insignia por semana", "Metade", "Quarto", "Nenhum", "Proximo lider: %u passos", "Mato alto: 1 a cada %u passos", "Mato alto: sempre aberto", "Achados hoje: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "Bola Mestra", },
+    "Bola Mestra", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Pocao", "Super Pocao", "Hiper Pocao", "ITEM", "POCOES", "%s recuperou %u PS!", "%s ja esta bem!", "Desmaiado: so o Centro Pokemon", "Sem pocoes", "POCAO x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "VOLTAR", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1150,7 +1174,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "散步", "道馆步数", "每周一枚徽章", "一半", "四分之一", "无", "下一位馆主: %u步", "草丛: 每%u步一次", "草丛: 随时开放", "今天散步找到: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "大师球", },
+    "大师球", 
+    // this repo's own strings (tools/walk_strings.py)
+    "伤药", "好伤药", "厉害伤药", "道具", "伤药", "%s恢复了%u HP!", "%s已经很健康了!", "已倒下: 只能去宝可梦中心", "没有伤药", "伤药 x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "返回", },
   // ---------------- KO ----------------
   {
     "진화 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1314,7 +1342,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > Walking (tools/walk_strings.py)
     "걷기", "체육관 걸음", "주에 배지 하나", "절반", "4분의 1", "없음", "다음 관장: %u걸음", "풀숲: %u걸음마다 1번", "풀숲: 항상 열림", "오늘 산책 발견: %u/%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "마스터볼", },
+    "마스터볼", 
+    // this repo's own strings (tools/walk_strings.py)
+    "상처약", "좋은상처약", "고급상처약", "도구", "상처약", "%s의 HP가 %u 회복!", "%s는 이미 건강해!", "기절: 포켓몬센터에서만", "상처약이 없어", "상처약 x%u", 
+    // this repo's own strings (tools/walk_strings.py)
+    "뒤로", },
 };
 
 // Medal names in their three lengths [language][medal].

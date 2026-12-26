@@ -67,7 +67,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.90-walk3"
+#define FW_VERSION "3.14-funpack.90-walk4"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -634,6 +634,8 @@ static void drawEggRegion();          // defined with the egg screen helpers
 static bool fpThumb(int16_t dex, int cx, int cy, int s, bool sil);   // defined with the Fun Pack scenes
 static int eggRegionTap(int16_t x, int16_t y);
 static void drawBtlBack();
+static void drawBtlBar2(const char *left);              // [left][BACK]: balls <-> potions
+static uint8_t btlBar2Tap(int16_t x, int16_t y);
 static void btlLinkPoll();   // defined with the battle code, called from render()
 static void btlSwitchTo(uint8_t i);
 static void btlResolve(uint8_t yourMove);
@@ -2136,7 +2138,7 @@ void handleSerial() {
     Serial.printf("sleep fifo=%d fails=%lu samples=%lu wakes=%lu up=%lus saver=%u\n", imuFifoActive(), (unsigned long)imuFifoFailCount(),
                   (unsigned long)imuFifoSampleCount(), (unsigned long)gSleepWakes, (unsigned long)(millis() / 1000), gScreenOffSaver);
     Serial.printf("steps=%lu hist=%u,%u,%u,%u,%u,%u,%u total=%lu adv=%u/%u goals=%u rank=%u\n", (unsigned long)pet.stepsToday(), pet.stepsDaysAgo(0), pet.stepsDaysAgo(1), pet.stepsDaysAgo(2), pet.stepsDaysAgo(3), pet.stepsDaysAgo(4), pet.stepsDaysAgo(5), pet.stepsDaysAgo(6), (unsigned long)pet.stepTotal, (unsigned)pet.advSteps, (unsigned)Pet::advNeed(pet.advStop), (unsigned)pet.stepGoalsDone, (unsigned)pet.walkRank());
-    Serial.printf("wild=%u balls=%u/%u/%u/%u bank=%u\n", pet.wildCount(), pet.wildBalls[0], pet.wildBalls[1], pet.wildBalls[2], pet.wildBalls[3], pet.wildStepBank);
+    Serial.printf("wild=%u balls=%u/%u/%u/%u potions=%u/%u/%u bank=%u\n", pet.wildCount(), pet.wildBalls[0], pet.wildBalls[1], pet.wildBalls[2], pet.wildBalls[3], pet.potions[0], pet.potions[1], pet.potions[2], pet.wildStepBank);
     Serial.printf("walk: gymP=%u grassP=%u week=%d finds=%u/%u bank=%u\n", pet.gymPreset, pet.grassPreset, pet.gymWeekOn, pet.findsToday, FINDS_PER_DAY, pet.findStepBank);
     Serial.printf("trip left=%u away=%d tale=%u\n", pet.tripsLeft(), pet.onTrip(), pet.tripTale);
     Serial.printf("hp live=%u party=%u/%u/%u/%u/%u/%u\n", pet.hpPct, party.hpPct[0], party.hpPct[1], party.hpPct[2], party.hpPct[3], party.hpPct[4], party.hpPct[5]);
@@ -2349,6 +2351,41 @@ void onSwipeV(int dir) {
 static uint32_t gSwapArmUntil = 0;   // a first tap on SWAP waits for a second
 static bool gSwapArmed() { return (int32_t)(gSwapArmUntil - millis()) > 0; }
 
+// The party sheet's POTION button, where "tap: back" was (a tap anywhere else still backs out).
+// 44 px tall like every primary button; inside the round panel's chord at y 434.
+#define PPOT_W 170
+#define PPOT_H UI_TAP_MIN
+#define PPOT_X (233 - PPOT_W / 2)
+#define PPOT_Y 388
+char gPotionMsg[48];
+uint32_t gPotionMsgUntil = 0;
+bool partyPotionHit(int16_t x, int16_t y) {
+  return x >= PPOT_X - 4 && x <= PPOT_X + PPOT_W + 4 && y >= PPOT_Y - 4 && y <= PPOT_Y + PPOT_H + 4;
+}
+// A potion on team member `slot`: the weakest that heals it fully, else the strongest
+// there is (wild.h potionPick). Says what happened in gPotionMsg either way.
+bool partyUsePotion(uint8_t slot) {
+  if (slot >= PARTY_SLOTS || party.slots[slot].empty()) return false;
+  const PartyMon &m = party.slots[slot];
+  const char *nm = m.nick[0] ? m.nick : DEX_TBL[m.dex].name;
+  const uint16_t maxHp = party.vitOf(m);
+  const uint8_t pct = party.hpPct[slot];
+  gPotionMsgUntil = millis() + 2500;
+  if (!pct) { snprintf(gPotionMsg, sizeof(gPotionMsg), "%s", T(S_POTION_FAINTED)); sfxPlay(SFX_DENY); return false; }
+  if (pct >= 100) { snprintf(gPotionMsg, sizeof(gPotionMsg), T(S_POTION_FULL_FMT), nm); sfxPlay(SFX_DENY); return false; }
+  const int8_t k = potionPick(pct, maxHp, pet.potions);
+  if (k < 0) { snprintf(gPotionMsg, sizeof(gPotionMsg), "%s", T(S_POTION_NONE)); sfxPlay(SFX_DENY); return false; }
+  const uint16_t before = hpFromPct(maxHp, pct);
+  uint32_t hp = (uint32_t)before + POTION_HEAL[k];
+  if (hp > maxHp) hp = maxHp;
+  party.hpPct[slot] = pctFromHp((uint16_t)hp, maxHp);
+  party.save();
+  pet.usePotion((uint8_t)k);
+  snprintf(gPotionMsg, sizeof(gPotionMsg), T(S_POTION_HEALED_FMT), nm, (unsigned)(hp - before));
+  sfxPlay(SFX_HEART);
+  return true;
+}
+
 void renderMonSheet(const PartyMon &m, bool fromBox) {
   const DexEntry &d = DEX_TBL[m.dex];
   gfx->fillScreen(RGB565_BLACK);
@@ -2365,9 +2402,14 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   for (int i = 0; i < MOVE_SLOTS; i++)
     drawMoveRow(78 + i * 52, m.moves[i], false, m.dex);
 
-  char st[40];
-  snprintf(st, sizeof(st), "ATK %u  DEF %u  SPD %u  HP %u",
-           party.atkOf(m), party.defOf(m), party.speOf(m), party.vitOf(m));
+  char st[48];
+  if (!fromBox && partyDetail && party.hpPct[partyDetail - 1] < 100)   // hurt: how much is left, out of how much
+    snprintf(st, sizeof(st), "ATK %u  DEF %u  SPD %u  HP %u/%u",
+             party.atkOf(m), party.defOf(m), party.speOf(m),
+             hpFromPct(party.vitOf(m), party.hpPct[partyDetail - 1]), party.vitOf(m));
+  else
+    snprintf(st, sizeof(st), "ATK %u  DEF %u  SPD %u  HP %u",
+             party.atkOf(m), party.defOf(m), party.speOf(m), party.vitOf(m));
   uiTextFit(UIF_SMALL, CX, 308, st, UI_INK, 1, 380);
 
   // Bringing one back is only offered while an egg is waiting. Otherwise it
@@ -2400,11 +2442,25 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   // reason was invisible, so the button read as broken rather than disabled.
   // Above the button there is clear space between it and the stat line, and
   // that is also where the eye is already travelling.
-  if (!leftOk) {
+  if (!fromBox && timeOn(millis(), gPotionMsgUntil)) {    // what the potion just did, in the same place
+    uiTextFit(UIF_TINY, CX, PDET_BTN_Y - 8, gPotionMsg, UI_BAR_OK, 1, 340);
+  } else if (!leftOk) {
     const char *why = fromBox ? T(S_PARTY_FULL) : swapMode ? T(S_SWAP_BUSY) : T(S_REVIVE_EGG);
     uiTextFit(UIF_TINY, CX, PDET_BTN_Y - 8, why, UI_BAR_WARN, 1, 340);
   }
-  uiText(UIF_SMALL, CX, 418, T(S_BACK), UI_TRACK_TEXT, 1);
+  if (fromBox) {
+    uiText(UIF_SMALL, CX, 418, T(S_BACK), UI_TRACK_TEXT, 1);
+  } else {                                               // POTION: live only when one would help
+    const uint8_t pct = partyDetail ? party.hpPct[partyDetail - 1] : 100;
+    const unsigned have = pet.potions[0] + pet.potions[1] + pet.potions[2];
+    const bool live = pct > 0 && pct < 100 && have;
+    gfx->fillRoundRect(PPOT_X, PPOT_Y, PPOT_W, PPOT_H, 11, live ? UI_BG_DAY : UI_TRACK_TEXT);
+    gfx->drawRoundRect(PPOT_X, PPOT_Y, PPOT_W, PPOT_H, 11, live ? UI_INK : 0x8410);
+    drawMap(SPR_POTIONS[0], 16, PPOT_X + 8, PPOT_Y + 6, 2, false);
+    char lbl[24];
+    snprintf(lbl, sizeof(lbl), T(S_USE_POTION_FMT), have);
+    uiTextFit(UIF_SMALL, PPOT_X + 44 + (PPOT_W - 48) / 2, PPOT_Y + 28, lbl, live ? UI_INK : 0x8410, 1, PPOT_W - 52);
+  }
 
   // Asked before it happens, because nothing gets this creature back: it is not
   // a farewell, it does not join anything, and there is no undo.
@@ -2564,6 +2620,10 @@ void partyTap(int16_t x, int16_t y) {
       boxSwapFrom = 0;
       partyOpen = false;
       sfxPlay(SFX_HATCH);
+      return;
+    }
+    if (partyPotionHit(x, y)) {              // POTION: heals this one, and stays on the sheet
+      partyUsePotion(partyDetail - 1);
       return;
     }
     if (monSheetBtn(x, y, false)) {          // RELEASE -- ask first, always
@@ -7122,13 +7182,14 @@ static void btlSay(const char *fmt, ...) {
   btlMsgCount++;
 }
 
-// The tall grass: a win or a catch finds one item, WILD_DROP_PCT of the time.
+// The tall grass: a win or a catch finds one item, WILD_DROP_PCT of the time --
+// a ball or a potion, never food, coins, soap or seeds (Pet::giveGrassFind).
 static void btlWildFind() {
   if ((int)random(100) >= WILD_DROP_PCT) return;
-  uint8_t what = 0;
-  const uint8_t k = pet.giveFind((uint8_t)random(100), (uint8_t)random(256), what);
+  const uint8_t k = pet.giveGrassFind((uint8_t)random(100));
+  if (k == FIND_NONE) return;                 // every stack at 99
   char b[48];
-  findText(b, sizeof(b), k, what);
+  findText(b, sizeof(b), k, 0);
   btlSay("%s", b);
 }
 
@@ -7192,16 +7253,11 @@ static uint16_t btlSquadHp0[TRAINER_TEAM_MAX + 1];
 
 static void btlApplyHp(Combatant &c, uint8_t pct) {
   if (pct >= 100) return;
-  uint32_t hp = ((uint32_t)c.maxHp * pct + 50) / 100;
-  c.hp = (uint16_t)(hp < 1 ? 1 : hp);
+  uint16_t hp = hpFromPct(c.maxHp, pct);      // wild.h: the one conversion, shared with the party screen
+  c.hp = hp < 1 ? 1 : hp;
 }
 
-static uint8_t btlPctOf(const Combatant &c) {
-  if (!c.hp) return 0;
-  if (c.hp >= c.maxHp) return 100;
-  uint32_t p = ((uint32_t)c.hp * 100 + c.maxHp - 1) / c.maxHp;
-  return (uint8_t)(p < 1 ? 1 : (p > 99 ? 99 : p));   // a living one never reads 0, nor a hurt one 100
-}
+static uint8_t btlPctOf(const Combatant &c) { return pctFromHp(c.hp, c.maxHp); }
 
 bool fitToFight() {
   if (!pet.isEgg() && pet.hpPct > 0) return true;
@@ -7958,10 +8014,15 @@ void renderBattle() {
         gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, UI_INK);
         uiTextFit(UIF_SMALL, x + BTL_CELL_W / 2, y + 28, top[i], UI_INK, 1, BTL_CELL_W - 12);
       }
-    } else {
-      gfx->fillRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H, 10, UI_BG_DAY);
-      gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H, 10, UI_INK);
-      uiText(UIF_SMALL, CX, BTL_GRID_Y + 28, T(S_FIGHT), UI_INK, 1);
+    } else {                              // a trainer or a link: FIGHT and ITEM (the potions)
+      const char *top[2] = { T(S_FIGHT), T(S_BTL_ITEM) };
+      for (int i = 0; i < 2; i++) {
+        const bool off = i == 1 && btlLink;  // not over the link: the protocol carries moves and switches only
+        int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
+        gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, off ? UI_TRACK_TEXT : UI_BG_DAY);
+        gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, off ? 0x8410 : UI_INK);
+        uiTextFit(UIF_SMALL, x + BTL_CELL_W / 2, y + 28, top[i], off ? 0x8410 : UI_INK, 1, BTL_CELL_W - 12);
+      }
     }
     const char *low[2] = { T(S_BTL_SWITCH), T(S_BTL_RUN) };
     for (int i = 0; i < 2; i++) {
@@ -7970,8 +8031,22 @@ void renderBattle() {
       gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, UI_INK);
       uiTextFit(UIF_SMALL, x + BTL_CELL_W / 2, y + 28, low[i], UI_INK, 1, BTL_CELL_W - 12);
     }
+  } else if (btlMenu == 6) {             // which potion
+    if (btlWild) drawBtlBar2(T(S_BTL_BALLS)); else drawBtlBack();
+    static const StrId POT_NAME[POTION_KINDS] = { S_POTION, S_POTION_SUPER, S_POTION_HYPER };
+    for (uint8_t i = 0; i < POTION_KINDS; i++) {
+      int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
+      bool have = pet.potions[i] > 0;
+      gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, have ? UI_BG_DAY : UI_TRACK_TEXT);
+      gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, have ? UI_INK : 0x8410);
+      drawMap(SPR_POTIONS[i], 16, x + 4, y + 6, 2, false);
+      char c[12];
+      snprintf(c, sizeof(c), "x%u  +%u", (unsigned)pet.potions[i], (unsigned)POTION_HEAL[i]);
+      uiTextFit(UIF_TINY, x + 40, y + 19, T(POT_NAME[i]), have ? UI_INK : 0x8410, 0, BTL_CELL_W - 46);
+      uiText(UIF_TINY, x + 40, y + 37, c, have ? UI_INK : 0x8410, 0);
+    }
   } else if (btlMenu == 4) {             // which ball
-    drawBtlBack();
+    drawBtlBar2(T(S_BTL_POTIONS));
     static const StrId BALL_NAME[WILD_BALL_KINDS] = { S_BALL_POKE, S_BALL_GREAT, S_BALL_ULTRA, S_BALL_MASTER };
     for (uint8_t i = 0; i < WILD_BALL_KINDS; i++) {
       int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
@@ -8119,6 +8194,47 @@ static void drawBtlBack() {
   uiText(UIF_SMALL, CX, BTL_BACK_Y + 28, T(S_BACK), UI_INK, 1);
 }
 
+// The back bar split in two: [left][BACK], for flipping between the balls and the
+// potions in a wild fight. Wider than BACK alone (the chord at y 428 allows ~254 px).
+#define BTL_BAR2_W 121
+#define BTL_BAR2_GAP 8
+#define BTL_BAR2_X (233 - BTL_BAR2_W - BTL_BAR2_GAP / 2)
+static void drawBtlBar2(const char *left) {
+  const int rx = BTL_BAR2_X + BTL_BAR2_W + BTL_BAR2_GAP;
+  gfx->fillRoundRect(BTL_BAR2_X, BTL_BACK_Y, BTL_BAR2_W, BTL_BACK_H, 11, UI_BG_DAY);
+  gfx->drawRoundRect(BTL_BAR2_X, BTL_BACK_Y, BTL_BAR2_W, BTL_BACK_H, 11, UI_INK);
+  uiTextFit(UIF_SMALL, BTL_BAR2_X + BTL_BAR2_W / 2, BTL_BACK_Y + 28, left, UI_INK, 1, BTL_BAR2_W - 10);
+  gfx->fillRoundRect(rx, BTL_BACK_Y, BTL_BAR2_W, BTL_BACK_H, 11, UI_TRACK_TEXT);
+  gfx->drawRoundRect(rx, BTL_BACK_Y, BTL_BAR2_W, BTL_BACK_H, 11, UI_INK);
+  uiTextFit(UIF_SMALL, rx + BTL_BAR2_W / 2, BTL_BACK_Y + 28, T(S_BTL_BACK), UI_INK, 1, BTL_BAR2_W - 10);   // "BACK", not "tap: back": it is a button here
+}
+// 1 the left button, 2 BACK, 0 neither
+static uint8_t btlBar2Tap(int16_t x, int16_t y) {
+  if (y < BTL_BACK_Y - BTL_HIT_PAD || y > BTL_BACK_Y + BTL_BACK_H + BTL_HIT_PAD) return 0;
+  if (x >= BTL_BAR2_X - BTL_HIT_PAD && x < BTL_BAR2_X + BTL_BAR2_W + BTL_BAR2_GAP / 2) return 1;
+  if (x >= BTL_BAR2_X + BTL_BAR2_W + BTL_BAR2_GAP / 2 && x <= BTL_BAR2_X + 2 * BTL_BAR2_W + BTL_BAR2_GAP + BTL_HIT_PAD) return 2;
+  return 0;
+}
+
+// A potion on whoever is fighting. It costs the turn, like a ball: the foe acts.
+void btlUsePotion(uint8_t kind) {
+  if (kind >= POTION_KINDS || !pet.potions[kind] || btlLink) { sfxPlay(SFX_DENY); return; }
+  if (btlYou.fainted() || btlYou.hp >= btlYou.maxHp) {
+    sfxPlay(SFX_DENY);
+    btlSay(T(S_POTION_FULL_FMT), btlYou.name);
+    btlMenu = 0;
+    return;
+  }
+  const uint16_t before = btlYou.hp;
+  uint32_t hp = (uint32_t)btlYou.hp + POTION_HEAL[kind];
+  btlYou.hp = (uint16_t)(hp > btlYou.maxHp ? btlYou.maxHp : hp);   // the bar eases up to it
+  pet.usePotion(kind);
+  sfxPlay(SFX_HEART);
+  btlMenu = 0;
+  btlSay(T(S_POTION_HEALED_FMT), btlYou.name, (unsigned)(btlYou.hp - before));
+  btlResolve(0);                              // move 0: only the foe acts
+}
+
 static bool btlBackTap(int16_t x, int16_t y) {
   if (x < BTL_BACK_X || x > BTL_BACK_X + BTL_BACK_W ||
       y < BTL_BACK_Y || y > BTL_BACK_Y + BTL_BACK_H) return false;
@@ -8167,6 +8283,10 @@ void battleTap(int16_t x, int16_t y) {
   }
   if (btlMenu == 0) {
     if (btlWild && btlCellHit(1, x, y)) { sfxPlay(SFX_TAP); btlMenu = 4; return; }   // BALLS
+    if (!btlWild && btlCellHit(1, x, y)) {                                          // ITEM: the potions
+      if (btlLink) { sfxPlay(SFX_DENY); return; }
+      sfxPlay(SFX_TAP); btlMenu = 6; return;
+    }
     if (x >= BTL_GRID_X - BTL_HIT_PAD && x <= BTL_GRID_X + 328 + BTL_HIT_PAD &&
         y >= BTL_HIT_Y0(0) && y <= BTL_HIT_Y1(0)) {
       sfxPlay(SFX_TAP);
@@ -8181,8 +8301,27 @@ void battleTap(int16_t x, int16_t y) {
     btlThrowWith(btlSwingKind, (uint8_t)random(100));
     return;
   }
+  if (btlMenu == 6) {
+    if (btlWild) {
+      const uint8_t b = btlBar2Tap(x, y);
+      if (b == 1) { sfxPlay(SFX_TAP); btlMenu = 4; return; }   // back to the balls
+      if (b == 2) { sfxPlay(SFX_TAP); btlMenu = 0; return; }
+    } else if (btlBackTap(x, y)) return;
+    for (uint8_t i = 0; i < POTION_KINDS; i++) {
+      if (!btlCellHit(i, x, y)) continue;
+      btlUsePotion(i);
+      return;
+    }
+    if (btlCellHit(3, x, y)) return;     // the empty fourth cell: nothing, and no backing out by accident
+    btlMenu = 0;
+    return;
+  }
   if (btlMenu == 4) {
-    if (btlBackTap(x, y)) return;
+    {
+      const uint8_t b = btlBar2Tap(x, y);
+      if (b == 1) { sfxPlay(SFX_TAP); btlMenu = 6; return; }   // the potions
+      if (b == 2) { sfxPlay(SFX_TAP); btlMenu = 0; return; }
+    }
     for (uint8_t i = 0; i < WILD_BALL_KINDS; i++) {
       if (!btlCellHit(i, x, y)) continue;
       if (!pet.wildBalls[i]) { sfxPlay(SFX_DENY); return; }
@@ -12890,6 +13029,9 @@ void findText(char *out, size_t n, uint8_t kind, uint8_t what) {
            : kind == FIND_GREAT ? S_BALL_GREAT
            : kind == FIND_ULTRA ? S_BALL_ULTRA
            : kind == FIND_MASTER ? S_BALL_MASTER
+           : kind == FIND_POTION ? S_POTION
+           : kind == FIND_SUPER ? S_POTION_SUPER
+           : kind == FIND_HYPER ? S_POTION_HYPER
            : kind == FIND_SOAP ? S_SOAP : S_SEED;
   snprintf(out, n, T(S_ADV_FOOD_FMT), T(nm));
 }

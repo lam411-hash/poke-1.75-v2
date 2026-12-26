@@ -277,6 +277,13 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   else if (!strcmp(screen, "btlmenu")) { startTrainerBattle(3, false); }
   else if (!strcmp(screen, "btlswitch")) { startTrainerBattle(3, false); btlMenu = 2; }
   else if (!strcmp(screen, "btlmoves")) { startTrainerBattle(3, false); btlMenu = 1; }
+  else if (!strcmp(screen, "btlpotions") || !strcmp(screen, "btlpotionst")) {   // the potion menu: wild, and a trainer's
+    for (int k = 0; k < 3; k++) pet.potions[k] = (uint8_t)(3 - k);
+    pet.potions[2] = 0;                       // one greyed, to see it
+    if (!strcmp(screen, "btlpotions")) { pet.wildFreeDay = 0; startWildBattle(); }
+    else startTrainerBattle(3, false);
+    btlMenu = 6; btlMsgCount = 0;
+  }
   else if (!strcmp(screen, "btlballs")) {    // a wild fight's ball menu, one of each (the Master Ball included)
     pet.wildFreeDay = 0;
     for (int k = 0; k < WILD_BALL_KINDS; k++) pet.wildBalls[k] = (uint8_t)(k + 1);
@@ -380,6 +387,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     snprintf(m.nick,sizeof(m.nick),"NESSIE");
     party.replaceAt(0,m);
     partyOpen = true; partyDetail = 1;
+    if (getenv("TP_HURT")) { party.hpPct[0] = 40; pet.potions[0] = 2; pet.potions[1] = 1; }
   }
   else if (!strcmp(screen, "pick")) {
     static const int fill[]={9,25,143,94,131,3};

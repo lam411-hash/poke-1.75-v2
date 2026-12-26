@@ -15,16 +15,19 @@ import re, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IDS = ["S_WALK_TITLE", "S_WALK_GYM", "S_WALK_WEEK", "S_PRESET_HALF", "S_PRESET_QUARTER",
        "S_PRESET_NONE", "S_WALK_GYM_FMT", "S_WALK_GRASS_FMT", "S_WALK_GRASS_FREE", "S_WALK_FINDS_FMT",
-       "S_BALL_MASTER"]   # APPEND ONLY: a missing tail is appended, so new strings go at the end
+       "S_BALL_MASTER",
+       "S_POTION", "S_POTION_SUPER", "S_POTION_HYPER", "S_BTL_ITEM", "S_BTL_POTIONS",
+       "S_POTION_HEALED_FMT", "S_POTION_FULL_FMT", "S_POTION_FAINTED", "S_POTION_NONE", "S_USE_POTION_FMT",
+       "S_BTL_BACK"]   # APPEND ONLY: a missing tail is appended, so new strings go at the end
 TEXT = {
- 'ES': ["PASEOS","Pasos al gimnasio","Una medalla por semana","Mitad","Cuarto","Ninguno","Siguiente lider: %u pasos","Hierba alta: 1 cada %u pasos","Hierba alta: siempre abierta","Hallazgos de hoy: %u/%u","Master Ball"],
- 'EN': ["WALKING","Gym steps","A badge a week","Half","Quarter","None","Next leader: %u steps","Tall Grass: 1 per %u steps","Tall Grass: always open","Found on walks today: %u/%u","Master Ball"],
- 'FR': ["MARCHE","Pas vers l'arene","Un badge par semaine","Moitie","Quart","Aucun","Prochain champion : %u pas","Hautes herbes : 1 tous les %u pas","Hautes herbes : toujours ouvertes","Trouvailles du jour : %u/%u","Master Ball"],
- 'DE': ["LAUFEN","Schritte zur Arena","Ein Orden pro Woche","Halb","Viertel","Keine","Naechster Leiter: %u Schritte","Hohes Gras: 1 alle %u Schritte","Hohes Gras: immer offen","Heute gefunden: %u/%u","Meisterball"],
- 'IT': ["CAMMINATA","Passi alla palestra","Una medaglia a settimana","Meta","Quarto","Nessuno","Prossimo capopalestra: %u passi","Erba alta: 1 ogni %u passi","Erba alta: sempre aperta","Trovati oggi: %u/%u","Master Ball"],
- 'PT': ["CAMINHADA","Passos ao ginasio","Uma insignia por semana","Metade","Quarto","Nenhum","Proximo lider: %u passos","Mato alto: 1 a cada %u passos","Mato alto: sempre aberto","Achados hoje: %u/%u","Bola Mestra"],
- 'ZH': ["散步","道馆步数","每周一枚徽章","一半","四分之一","无","下一位馆主: %u步","草丛: 每%u步一次","草丛: 随时开放","今天散步找到: %u/%u","大师球"],
- 'KO': ["걷기","체육관 걸음","주에 배지 하나","절반","4분의 1","없음","다음 관장: %u걸음","풀숲: %u걸음마다 1번","풀숲: 항상 열림","오늘 산책 발견: %u/%u","마스터볼"],
+ 'ES': ["PASEOS","Pasos al gimnasio","Una medalla por semana","Mitad","Cuarto","Ninguno","Siguiente lider: %u pasos","Hierba alta: 1 cada %u pasos","Hierba alta: siempre abierta","Hallazgos de hoy: %u/%u","Master Ball","Pocion","Superpocion","Hiperpocion","OBJETO","POCIONES","%s recupero %u PS!","%s ya esta sano!","Debilitado: solo el Centro Pokemon","No tienes pociones","POCION x%u","ATRAS"],
+ 'EN': ["WALKING","Gym steps","A badge a week","Half","Quarter","None","Next leader: %u steps","Tall Grass: 1 per %u steps","Tall Grass: always open","Found on walks today: %u/%u","Master Ball","Potion","Super Potion","Hyper Potion","ITEM","POTIONS","%s recovered %u HP!","%s is already healthy!","Fainted: only the Pokemon Center","No potions","POTION x%u","BACK"],
+ 'FR': ["MARCHE","Pas vers l'arene","Un badge par semaine","Moitie","Quart","Aucun","Prochain champion : %u pas","Hautes herbes : 1 tous les %u pas","Hautes herbes : toujours ouvertes","Trouvailles du jour : %u/%u","Master Ball","Potion","Super Potion","Hyper Potion","OBJET","POTIONS","%s recupere %u PV !","%s est deja en forme !","K.O. : seul le Centre Pokemon","Pas de potions","POTION x%u","RETOUR"],
+ 'DE': ["LAUFEN","Schritte zur Arena","Ein Orden pro Woche","Halb","Viertel","Keine","Naechster Leiter: %u Schritte","Hohes Gras: 1 alle %u Schritte","Hohes Gras: immer offen","Heute gefunden: %u/%u","Meisterball","Trank","Supertrank","Hypertrank","ITEM","TRAENKE","%s erhielt %u KP!","%s ist schon fit!","Besiegt: nur das Pokemon-Center","Keine Traenke","TRANK x%u","ZURUECK"],
+ 'IT': ["CAMMINATA","Passi alla palestra","Una medaglia a settimana","Meta","Quarto","Nessuno","Prossimo capopalestra: %u passi","Erba alta: 1 ogni %u passi","Erba alta: sempre aperta","Trovati oggi: %u/%u","Master Ball","Pozione","Superpozione","Iperpozione","STRUMENTO","POZIONI","%s recupera %u PS!","%s sta gia bene!","Esausto: solo il Centro Pokemon","Niente pozioni","POZIONE x%u","INDIETRO"],
+ 'PT': ["CAMINHADA","Passos ao ginasio","Uma insignia por semana","Metade","Quarto","Nenhum","Proximo lider: %u passos","Mato alto: 1 a cada %u passos","Mato alto: sempre aberto","Achados hoje: %u/%u","Bola Mestra","Pocao","Super Pocao","Hiper Pocao","ITEM","POCOES","%s recuperou %u PS!","%s ja esta bem!","Desmaiado: so o Centro Pokemon","Sem pocoes","POCAO x%u","VOLTAR"],
+ 'ZH': ["散步","道馆步数","每周一枚徽章","一半","四分之一","无","下一位馆主: %u步","草丛: 每%u步一次","草丛: 随时开放","今天散步找到: %u/%u","大师球","伤药","好伤药","厉害伤药","道具","伤药","%s恢复了%u HP!","%s已经很健康了!","已倒下: 只能去宝可梦中心","没有伤药","伤药 x%u","返回"],
+ 'KO': ["걷기","체육관 걸음","주에 배지 하나","절반","4분의 1","없음","다음 관장: %u걸음","풀숲: %u걸음마다 1번","풀숲: 항상 열림","오늘 산책 발견: %u/%u","마스터볼","상처약","좋은상처약","고급상처약","도구","상처약","%s의 HP가 %u 회복!","%s는 이미 건강해!","기절: 포켓몬센터에서만","상처약이 없어","상처약 x%u","뒤로"],
 }
 
 def main():

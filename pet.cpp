@@ -903,6 +903,43 @@ uint8_t Pet::giveFind(uint8_t roll, uint8_t sub, uint8_t &whatOut) {
   return k;
 }
 
+uint8_t Pet::grassFindKindForRoll(uint8_t roll) {
+  roll %= 100;
+  // balls 50% (the walk's ball mix, scaled), potions 50%
+  if (roll < 28) return FIND_BALL;
+  if (roll < 42) return FIND_GREAT;
+  if (roll < 49) return FIND_ULTRA;
+  if (roll < 50) return FIND_MASTER;
+  if (roll < 80) return FIND_POTION;
+  if (roll < 95) return FIND_SUPER;
+  return FIND_HYPER;
+}
+
+uint8_t Pet::giveGrassFind(uint8_t roll) {
+  static const uint8_t ORDER[] = { FIND_BALL, FIND_GREAT, FIND_ULTRA, FIND_MASTER, FIND_POTION, FIND_SUPER, FIND_HYPER };
+  const uint8_t first = grassFindKindForRoll(roll);
+  uint8_t at = 0;
+  while (ORDER[at] != first) at++;
+  for (uint8_t n = 0; n < sizeof(ORDER); n++) {
+    const uint8_t k = ORDER[(at + n) % sizeof(ORDER)];
+    uint8_t *slot = k == FIND_BALL ? &wildBalls[0] : k == FIND_GREAT ? &wildBalls[1] : k == FIND_ULTRA ? &wildBalls[2]
+                  : k == FIND_MASTER ? &wildBalls[WILD_BALL_MASTER] : k == FIND_POTION ? &potions[0]
+                  : k == FIND_SUPER ? &potions[1] : &potions[2];
+    if (*slot >= BALL_STACK_MAX) continue;
+    (*slot)++;
+    pendingSave = true;
+    return k;
+  }
+  return FIND_NONE;
+}
+
+bool Pet::usePotion(uint8_t kind) {
+  if (kind >= POTION_KINDS || !potions[kind]) return false;
+  potions[kind]--;
+  save();
+  return true;
+}
+
 // Desk mode: something it did instead of a walk, up to the day's goal.
 void Pet::deskMove(uint32_t worth) {
   if (deskMode && !isEgg() && ceremony == CER_NONE) addSteps(deskSteps(stepsToday(), worth, STEP_GOAL));
@@ -3757,6 +3794,7 @@ void Pet::save() {
   prefs.putUChar("stpM", walkPrize);
   prefs.putUChar("stpc", stepGoalsDone);
   prefs.putBytes("wbal", wildBalls, sizeof(wildBalls));
+  prefs.putBytes("ptn", potions, sizeof(potions));
   prefs.putUChar("wchg", wildCharges);
   prefs.putUShort("wstp", wildStepBank);
   prefs.putUInt("wfre", wildFreeDay);
@@ -4003,6 +4041,8 @@ void Pet::load() {
   stepGoalsDone = prefs.getUChar("stpc", 0);
   memset(wildBalls, 0, sizeof(wildBalls));
   prefs.getBytes("wbal", wildBalls, sizeof(wildBalls));
+  memset(potions, 0, sizeof(potions));
+  prefs.getBytes("ptn", potions, sizeof(potions));   // absent in an older save: none
   wildCharges = prefs.getUChar("wchg", 0);
   wildStepBank = prefs.getUShort("wstp", 0);
   wildFreeDay = prefs.getUInt("wfre", 0);
