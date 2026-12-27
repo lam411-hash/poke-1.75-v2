@@ -68,6 +68,8 @@ extern uint8_t btlMsgCount;
 void startBattle(int16_t dex, uint8_t lvl);
 void startTrainerBattle(uint8_t idx, bool hard);
 extern uint8_t btlFoeAt, btlSquadN, btlSquadAt, btlMenu;
+uint8_t btlBench(uint8_t *out);
+void btlBenchCellCenter(uint8_t c, int16_t &x, int16_t &y);
 extern Combatant btlSquad[7];
 extern int8_t btlSwapWho;
 extern bool btlHard;
@@ -1114,12 +1116,15 @@ int main(int argc, char **argv) {
 
   uint8_t was = btlSquadAt;
   uint16_t swFoeHp0 = btlFoe.hp;
-  click(69 + 40, 286 + 22);             // slot 0 = the one already out: inert
-  if (btlSquadAt != was) { printf("FAIL: switching to the active creature was allowed\n"); return 1; }
-  printf("PASS: you cannot switch to the one already out\n");
+  {                                     // the one already out is not on the bench at all
+    uint8_t bench[6]; uint8_t nb = btlBench(bench); bool listed = false;
+    for (uint8_t c = 0; c < nb; c++) listed |= bench[c] == btlSquadAt;
+    if (listed || nb != btlSquadN - 1) { printf("FAIL: the bench lists the active creature, or misses someone\n"); return 1; }
+  }
+  printf("PASS: the bench is everyone but the one already out\n");
 
   btlMenu = 2;
-  click(69 + 168 + 40, 286 + 22);       // slot 1
+  { int16_t bx, by; btlBenchCellCenter(0, bx, by); click(bx, by); }   // the bench's first
   if (btlSquadAt == was) { printf("FAIL: the switch did not happen\n"); return 1; }
   printf("PASS: switching brings on another creature (slot %u -> %u)\n", was, btlSquadAt);
   bool costTurn = (btlYou.hp < btlYou.maxHp) || (btlFoe.hp == swFoeHp0);

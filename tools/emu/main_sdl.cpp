@@ -285,6 +285,13 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     else startTrainerBattle(3, false);
     btlMenu = 6; btlMsgCount = 0;
   }
+  else if (!strcmp(screen, "btlbench")) {    // the switch menu with a full squad: five on the bench
+    static const int16_t D[6] = { 25, 7, 1, 4, 143, 131 };
+    for (int k = 0; k < PARTY_SLOTS; k++) if (!party.slots[k].empty()) party.releaseAt(k);
+    for (int k = 0; k < 6; k++) { PartyMon m; m.dex = D[k]; m.level = 30; party.add(m); }
+    party.hpPct[2] = 0;                        // one fainted, to see it greyed
+    pet.wildFreeDay = 0; startWildBattle(); btlMenu = 2; btlMsgCount = 0;
+  }
   else if (!strcmp(screen, "btlballs")) {    // a wild fight's ball menu, one of each (the Master Ball included)
     pet.wildFreeDay = 0;
     for (int k = 0; k < WILD_BALL_KINDS; k++) pet.wildBalls[k] = (uint8_t)(k + 1);

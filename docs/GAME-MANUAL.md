@@ -394,7 +394,12 @@ and a wild fight's ball menu has a **POTIONS** button; a potion heals whoever is
 costs the turn, like a throw. A full-health one refuses without spending anything. Not over
 LAN, whose messages carry only moves and switches. Between fights, a team member's sheet
 (tap it on the party screen) has a **POTION** button that uses the weakest potion that heals
-it fully, else the strongest you have. The live pet heals in battle or at the Center. Losing or running finds nothing. The foe never runs away, and running
+it fully, else the strongest you have. The live pet heals in battle or at the Center.
+
+**Switching** (POKEMON in a fight) lists your whole bench: everyone in the squad but the one
+fighting, up to five (a squad is six, like the games: the live pet and the first five of the
+party, or whoever you picked), two to a row with BACK as the sixth button. A fainted one is
+shown greyed and cannot be brought on. Switching costs the turn. Losing or running finds nothing. The foe never runs away, and running
 always works.
 
 ### Out and about (phase 10)

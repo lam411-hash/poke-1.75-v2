@@ -20,6 +20,7 @@ int FakeSerial::available(){return 0;}
 String FakeSerial::readStringUntil(char){return String("");}
 
 void setup(); void render(); void battleTap(int16_t,int16_t);
+void btlBenchCellCenter(uint8_t c, int16_t &x, int16_t &y);
 extern Pet pet;
 extern Link lan;
 extern bool battleOpen, btlLink, btlLinkHost, btlOver, btlWon, lanOpen;
@@ -101,7 +102,7 @@ int main(){
   btlMenu = 2;                       // the POKEMON list
   uint8_t was = btlSquadAt;
   sent = 0;
-  battleTap(69 + 168 + 10, 286 + 10);   // cell 1 of the switch grid
+  { int16_t bx, by; btlBenchCellCenter(0, bx, by); battleTap(bx, by); }   // the bench's first: squad slot 1
   ck(btlSquadAt==was, "the guest does not switch locally");
   ck(sent==1 && lastPkt[0]==LM_ACT, "it sends the request instead");
   ck(LINK_ACT_IS_SWITCH(lastPkt[3]) && LINK_ACT_SLOT(lastPkt[3])==1,

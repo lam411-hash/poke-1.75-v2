@@ -35,6 +35,7 @@ extern uint32_t fpToastUntil, lastInteract;
 bool startWildBattle();
 void btlThrowWith(uint8_t kind, uint8_t roll);
 void battleTap(int16_t x, int16_t y);
+void btlBenchCellCenter(uint8_t c, int16_t &x, int16_t &y);
 void startTrainerBattle(uint8_t idx, bool hard);
 bool fitToFight();
 bool pickExists(uint8_t n);
@@ -281,7 +282,7 @@ static void fightTests() {
   btlMenu = 0;
   battleTap(69 + 60 + 168, 274 + 20 + 52 - 52 + 52);   // POKEMON (the switch menu)
   btlMenu = 2;
-  battleTap(69 + 168 + 60, 274 + 20);                  // the second one
+  { int16_t bx, by; btlBenchCellCenter(0, bx, by); battleTap(bx, by); }   // the bench's first: the second one
   btlMsgCount = 0;
   ck(btlSquadAt == 1, "she switched");
   btlYou.hp = (uint16_t)(btlYou.maxHp * 20 / 100);

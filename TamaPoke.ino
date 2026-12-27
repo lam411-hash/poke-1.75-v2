@@ -67,7 +67,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.90-walk5"
+#define FW_VERSION "3.14-funpack.90-walk6"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -875,9 +875,49 @@ int btlCellIndexAt(int16_t x, int16_t y);
 
 // Used by BOTH the move grid and the switch grid. They had a copy each of the
 // same rectangle test, which is exactly how two halves of one control drift.
+// The switch menu's BENCH: everyone in the squad but the one fighting -- five, with
+// a squad of TRAINER_TEAM_MAX (6, like the games). It was the 2 x 2 move grid with
+// the fighter in it, so only three of the bench ever showed. Now 2 x 3 at the move
+// cells' full width (CRABOMINABLE is 121 px even in TINY, so three columns cannot
+// hold the names), and the sixth cell is BACK -- the back bar's own space is where
+// the third row goes. Starts at y 258, just under the player's plate (ends 248) and
+// the panel's top (254); the bottom row's corners at y 398 sit on the panel's
+// chord (half-width 164 there, the grid's is 164).
+#define BTL_BENCH_MAX 5
+#define BTL_BENCH_COLS 2
+#define BTL_BENCH_W BTL_CELL_W
+#define BTL_BENCH_H UI_TAP_MIN
+#define BTL_BENCH_Y0 258
+#define BTL_BENCH_STEP (BTL_BENCH_H + 4)
+#define BTL_BENCH_BACK BTL_BENCH_MAX                 // the cell after the last bench one
+#define BTL_BENCH_X(c) (BTL_GRID_X + ((c) % BTL_BENCH_COLS) * (BTL_BENCH_W + 8))
+#define BTL_BENCH_Y(c) (BTL_BENCH_Y0 + ((c) / BTL_BENCH_COLS) * BTL_BENCH_STEP)
+static_assert(TRAINER_TEAM_MAX - 1 <= BTL_BENCH_MAX, "the bench grid must hold the whole squad but the one fighting");
+static_assert(BTL_BENCH_Y(BTL_BENCH_BACK) + BTL_BENCH_H <= 398, "the bottom row must stay inside the round panel");
+
 static inline bool btlCellHit(int i, int16_t x, int16_t y) {
   return x >= BTL_HIT_X0(i) && x <= BTL_HIT_X1(i) &&
          y >= BTL_HIT_Y0(i) && y <= BTL_HIT_Y1(i);
+}
+
+// THE bench, in squad order: the drawing and the taps both read it, so a cell can
+// never show one creature and switch to another.
+uint8_t btlBench(uint8_t *out) {         // out holds BTL_BENCH_MAX
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < btlSquadN && n < BTL_BENCH_MAX; i++)
+    if (i != btlSquadAt) out[n++] = i;
+  return n;
+}
+// Tiles with no dead pixels: the 4 px row gap is split between the rows above and below.
+static inline bool btlBenchHit(int c, int16_t x, int16_t y) {
+  const int x0 = BTL_BENCH_X(c), y0 = BTL_BENCH_Y(c);
+  return x >= x0 - BTL_HIT_PAD && x <= x0 + BTL_BENCH_W + BTL_HIT_PAD &&
+         y >= y0 - 2 && y < y0 + BTL_BENCH_H + 2;
+}
+// For tests: where bench cell c is (c == BTL_BENCH_BACK is BACK).
+void btlBenchCellCenter(uint8_t c, int16_t &x, int16_t &y) {
+  x = (int16_t)(BTL_BENCH_X(c) + BTL_BENCH_W / 2);
+  y = (int16_t)(BTL_BENCH_Y(c) + BTL_BENCH_H / 2);
 }
 #define TRAIN_X 73
 #define TRAIN_Y 96
@@ -8127,24 +8167,30 @@ void renderBattle() {
       uiTextFit(UIF_SMALL, x + BTL_CELL_W / 2, y + 28, yn[i], UI_INK, 1, BTL_CELL_W - 12);
     }
   } else if (btlMenu == 2) {
-    drawBtlBack();
-    // who to bring on instead; the current one and anything fainted is inert
-    const char *sn[4]; int sw[4]; int snN = 0;
-    for (uint8_t i = 0; i < btlSquadN && i < 4; i++) {
-      sn[snN] = ((i == btlSquadAt) ? btlYou : btlSquad[i]).name; sw[snN++] = BTL_CELL_W - 20;
-    }
-    const UiFont &swFont = uiFitAll(UIF_SMALL, sn, sw, snN);   // one size for every name in the grid
-    for (uint8_t i = 0; i < btlSquadN && i < 4; i++) {
-      int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
-      const Combatant &m = (i == btlSquadAt) ? btlYou : btlSquad[i];
-      bool usable = (i != btlSquadAt) && !m.fainted();
-      gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, usable ? UI_BG_DAY : UI_TRACK_TEXT);
-      gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, usable ? UI_INK : 0x8410);
+    // who to bring on instead: the whole bench (not the one already out); a fainted one is inert.
+    // No back bar here: its space is the third row, and BACK is the sixth cell.
+    uint8_t bench[BTL_BENCH_MAX];
+    const uint8_t nb = btlBench(bench);
+    const char *sn[BTL_BENCH_MAX]; int sw[BTL_BENCH_MAX];
+    for (uint8_t c = 0; c < nb; c++) { sn[c] = btlSquad[bench[c]].name; sw[c] = BTL_BENCH_W - 20; }
+    const UiFont &swFont = uiFitAll(UIF_SMALL, sn, sw, nb);   // one size for every name in the grid
+    for (uint8_t c = 0; c < nb; c++) {
+      int x = BTL_BENCH_X(c), y = BTL_BENCH_Y(c);
+      const Combatant &m = btlSquad[bench[c]];
+      bool usable = !m.fainted();
+      gfx->fillRoundRect(x, y, BTL_BENCH_W, BTL_BENCH_H, 10, usable ? UI_BG_DAY : UI_TRACK_TEXT);
+      gfx->drawRoundRect(x, y, BTL_BENCH_W, BTL_BENCH_H, 10, usable ? UI_INK : 0x8410);
       uint16_t tc = usable ? UI_INK : 0x8410;
       uiText(swFont, x + 10, y + 19, m.name, tc, 0);
       char hp[20];
       snprintf(hp, sizeof(hp), "%u/%u", m.hp, m.maxHp);
       uiText(UIF_TINY, x + 10, y + 38, hp, tc, 0);
+    }
+    {
+      const int x = BTL_BENCH_X(BTL_BENCH_BACK), y = BTL_BENCH_Y(BTL_BENCH_BACK);
+      gfx->fillRoundRect(x, y, BTL_BENCH_W, BTL_BENCH_H, 10, UI_TRACK_TEXT);
+      gfx->drawRoundRect(x, y, BTL_BENCH_W, BTL_BENCH_H, 10, UI_INK);
+      uiTextFit(UIF_SMALL, x + BTL_BENCH_W / 2, y + 28, T(S_BTL_BACK), UI_INK, 1, BTL_BENCH_W - 12);
     }
   } else {
     drawBtlBack();
@@ -8394,10 +8440,13 @@ void battleTap(int16_t x, int16_t y) {
     return;
   }
   if (btlMenu == 2) {
-    if (btlBackTap(x, y)) return;
-    for (uint8_t i = 0; i < btlSquadN && i < 4; i++) {
-      if (!btlCellHit(i, x, y)) continue;
-      const Combatant &m = (i == btlSquadAt) ? btlYou : btlSquad[i];
+    if (btlBenchHit(BTL_BENCH_BACK, x, y)) { sfxPlay(SFX_TAP); btlMenu = 0; return; }   // BACK, the sixth cell
+    uint8_t bench[BTL_BENCH_MAX];
+    const uint8_t nb = btlBench(bench);
+    for (uint8_t c = 0; c < nb; c++) {
+      if (!btlBenchHit(c, x, y)) continue;
+      const uint8_t i = bench[c];                 // the squad index from here on, as before
+      const Combatant &m = btlSquad[i];
       if (i == btlSquadAt || m.fainted()) { sfxPlay(SFX_DENY); return; }
       sfxPlay(SFX_TAP);
       if (btlLink && !btlLinkHost) {
