@@ -173,7 +173,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "Pocion", "Superpocion", "Hiperpocion", "OBJETO", "POCIONES", "%s recupero %u PS!", "%s ya esta sano!", "Debilitado: solo el Centro Pokemon", "No tienes pociones", "POCION x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "ATRAS", },
+    "ATRAS", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Mover a %s:", "CON %s", "A LA CAJA", },
   // ---------------- EN ----------------
   {
     "Evolving!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -341,7 +343,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "Potion", "Super Potion", "Hyper Potion", "ITEM", "POTIONS", "%s recovered %u HP!", "%s is already healthy!", "Fainted: only the Pokemon Center", "No potions", "POTION x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "BACK", },
+    "BACK", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Swap %s:", "WITH %s", "TO THE BOX", },
   // ---------------- FR ----------------
   {
     "Il evolue!", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -508,7 +512,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "Potion", "Super Potion", "Hyper Potion", "OBJET", "POTIONS", "%s recupere %u PV !", "%s est deja en forme !", "K.O. : seul le Centre Pokemon", "Pas de potions", "POTION x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "RETOUR", },
+    "RETOUR", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Echanger %s :", "AVEC %s", "DANS LA BOITE", },
   // ---------------- DE ----------------
   {
     "Entwickelt sich!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -675,7 +681,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "Trank", "Supertrank", "Hypertrank", "ITEM", "TRAENKE", "%s erhielt %u KP!", "%s ist schon fit!", "Besiegt: nur das Pokemon-Center", "Keine Traenke", "TRANK x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "ZURUECK", },
+    "ZURUECK", 
+    // this repo's own strings (tools/walk_strings.py)
+    "%s tauschen:", "MIT %s", "IN DIE BOX", },
   // ---------------- IT ----------------
   {
     "Si evolve!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -842,7 +850,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "Pozione", "Superpozione", "Iperpozione", "STRUMENTO", "POZIONI", "%s recupera %u PS!", "%s sta gia bene!", "Esausto: solo il Centro Pokemon", "Niente pozioni", "POZIONE x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "INDIETRO", },
+    "INDIETRO", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Scambia %s:", "CON %s", "NEL BOX", },
   // ---------------- PT ----------------
   {
     "Evoluindo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -1009,7 +1019,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "Pocao", "Super Pocao", "Hiper Pocao", "ITEM", "POCOES", "%s recuperou %u PS!", "%s ja esta bem!", "Desmaiado: so o Centro Pokemon", "Sem pocoes", "POCAO x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "VOLTAR", },
+    "VOLTAR", 
+    // this repo's own strings (tools/walk_strings.py)
+    "Trocar %s:", "COM %s", "PARA A CAIXA", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1178,7 +1190,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "伤药", "好伤药", "厉害伤药", "道具", "伤药", "%s恢复了%u HP!", "%s已经很健康了!", "已倒下: 只能去宝可梦中心", "没有伤药", "伤药 x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "返回", },
+    "返回", 
+    // this repo's own strings (tools/walk_strings.py)
+    "交换%s:", "和%s交换", "放入盒子", },
   // ---------------- KO ----------------
   {
     "진화 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1346,7 +1360,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // this repo's own strings (tools/walk_strings.py)
     "상처약", "좋은상처약", "고급상처약", "도구", "상처약", "%s의 HP가 %u 회복!", "%s는 이미 건강해!", "기절: 포켓몬센터에서만", "상처약이 없어", "상처약 x%u", 
     // this repo's own strings (tools/walk_strings.py)
-    "뒤로", },
+    "뒤로", 
+    // this repo's own strings (tools/walk_strings.py)
+    "%s 교체:", "%s와 교체", "박스로", },
 };
 
 // Medal names in their three lengths [language][medal].

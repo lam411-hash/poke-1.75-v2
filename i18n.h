@@ -277,6 +277,8 @@ enum StrId : uint16_t {
   S_POTION, S_POTION_SUPER, S_POTION_HYPER, S_BTL_ITEM, S_BTL_POTIONS, S_POTION_HEALED_FMT, S_POTION_FULL_FMT, S_POTION_FAINTED, S_POTION_NONE, S_USE_POTION_FMT,
   // this repo's own strings (tools/walk_strings.py)
   S_BTL_BACK,
+  // this repo's own strings (tools/walk_strings.py)
+  S_SWAP_ASK_FMT, S_SWAP_WITH_FMT, S_SWAP_TO_BOX,
   STR_COUNT
 };
 

@@ -143,6 +143,7 @@ extern Combatant btlYou, btlFoe;
 extern uint32_t btlLungeUntil[2], btlHitUntil[2];
 #include "wild.h"
 extern uint8_t btlMenu, btlMsgCount;
+extern bool swapChoice;
 bool startWildBattle();
 void startTrainerBattle(uint8_t idx, bool hard);
 void onTap(int16_t x, int16_t y);   // the first-boot shots tap their way in
@@ -388,6 +389,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     party.replaceAt(0,m);
     partyOpen = true; partyDetail = 1;
     if (getenv("TP_HURT")) { party.hpPct[0] = 40; pet.potions[0] = 2; pet.potions[1] = 1; }
+    if (getenv("TP_SWAPASK")) swapChoice = true;     // the SWAP chooser over the sheet
   }
   else if (!strcmp(screen, "pick")) {
     static const int fill[]={9,25,143,94,131,3};

@@ -34,7 +34,7 @@ extern uint32_t confirmUntil;
 extern uint8_t dimStage;
 extern bool holdFired;
 extern Pet pet;
-extern bool partyOpen, boxOpen, movePickOpen, releaseConfirm;
+extern bool partyOpen, boxOpen, movePickOpen, releaseConfirm, swapChoice;
 extern uint8_t partyDetail, boxDetail, boxSwapFrom, boxSel;
 
 static int bad=0;
@@ -162,13 +162,78 @@ int main(){
     clearAll();
     party.slots[0]=mon(25,30,"PIKA");
     party.save();
+    if (!pet.isEgg()) pet.newEgg();              // only with an egg at home does a sheet arm the box
     partyOpen=true;
     partyTap(PCELL_X(0)+40, PCELL_Y(0)+30);
-    ck(boxSwapFrom==1, "opening a sheet arms the swap side");
+    ck(boxSwapFrom==1, "with an egg at home, opening a sheet arms the swap side (the egg's only way into the box)");
     partyTap(SHEET_R_X, SHEET_BTN_Y);
     partyTap(CONF_X, CONF_YES_Y);
     ck(boxSwapFrom==0 && boxSel==0,
        "and releasing disarms it, so nothing points at a creature that is gone");
+    pet.dbgHatchAs(6,false); pet.ageMinutes = 60UL*40;
+    while (pet.hasLearnOffer()) pet.declineLearn();
+  }
+
+  // ---- SWAP asks WHERE: with the one at home, or the box. It used to take two taps and
+  // leave the slot armed for the box, so a second tap that missed SWAP closed the sheet
+  // and landed on the BOX button beneath -- reported as "swap goes to the box".
+  {
+    clearAll();
+    pet.sleeping = false; pet.ceremony = CER_NONE;
+    party.slots[0]=mon(25,30,"PIKA");
+    party.save();
+    const int16_t home = pet.speciesId;
+    partyOpen=true; boxOpen=false;
+    partyTap(PCELL_X(0)+40, PCELL_Y(0)+30);
+    ck(partyDetail==1 && boxSwapFrom==0, "opening a sheet arms nothing for the box any more");
+    partyTap(SHEET_L_X, SHEET_BTN_Y);              // SWAP
+    ck(swapChoice && pet.speciesId==home && party.slots[0].dex==25, "SWAP asks first, and moves nothing");
+    partyTap(233, CONF_YES_Y - 40);                // inside the panel, off both buttons
+    ck(swapChoice && partyDetail==1, "a near miss inside the question does nothing");
+    partyTap(233, 420);                            // outside the panel
+    ck(!swapChoice && partyDetail==1 && party.slots[0].dex==25 && !boxOpen, "outside cancels, back on the sheet, nothing moved");
+
+    // the old accident, step by step: a missed tap closes the sheet, the next lands on BOX
+    partyTap(SHEET_L_X, SHEET_BTN_Y);              // SWAP
+    partyTap(5, 5);                                // outside: cancel
+    partyTap(30, 250);                             // off everything on the sheet: it closes
+    ck(partyDetail==0 && boxSwapFrom==0, "closing the sheet leaves nothing armed");
+    partyTap(233, 342);                            // where SWAP was: the party screen's BOX button
+    ck(boxOpen && boxSwapFrom==0, "BOX just opens the box...");
+    partyTap(PCELL_X(0)+40, 88+30);                // an empty box spot
+    ck(party.slots[0].dex==25 && party.boxCount()==0, "...and moves nobody: PIKA is still on the team");
+    boxOpen=false;
+
+    // WITH <the one at home>
+    partyTap(PCELL_X(0)+40, PCELL_Y(0)+30);
+    partyTap(SHEET_L_X, SHEET_BTN_Y);
+    partyTap(CONF_X, CONF_YES_Y);
+    ck(pet.speciesId==25 && party.slots[0].dex==home && !partyOpen, "WITH swaps it with the one at home");
+    ck(party.boxCount()==0, "and nothing went to the box");
+
+    // TO THE BOX
+    partyOpen=true; boxOpen=false;
+    partyTap(PCELL_X(0)+40, PCELL_Y(0)+30);
+    partyTap(SHEET_L_X, SHEET_BTN_Y);
+    partyTap(CONF_X, CONF_NO_Y);
+    ck(boxOpen && boxSwapFrom==1 && partyDetail==0 && !swapChoice, "TO THE BOX opens the box, this one waiting for a spot");
+    partyTap(PCELL_X(0)+40, 88+30);                // an empty box spot
+    ck(party.slots[0].empty() && party.boxCount()==1 && party.box[0].dex==home, "and an empty spot puts it there");
+    ck(pet.speciesId==25, "the one at home is not touched");
+    boxOpen=false; partyOpen=false;
+
+    // asleep: only the box
+    party.slots[0]=mon(25,30,"PIKA"); party.save();
+    pet.sleeping = true;
+    partyOpen=true;
+    partyTap(PCELL_X(0)+40, PCELL_Y(0)+30);
+    partyTap(SHEET_L_X, SHEET_BTN_Y);
+    ck(swapChoice, "asleep, SWAP still asks (the box needs nothing)");
+    partyTap(CONF_X, CONF_YES_Y);
+    ck(swapChoice && pet.speciesId==25 && party.slots[0].dex==25, "but WITH is refused while it sleeps, and the question stays");
+    pet.sleeping = false;
+    partyTap(5, 5);
+    partyDetail=0; partyOpen=false;
   }
 
   // ---- BRING BACK, tapped where a thumb actually lands

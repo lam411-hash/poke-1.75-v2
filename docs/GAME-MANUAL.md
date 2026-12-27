@@ -338,9 +338,11 @@ On the watch, with the screen off the panel is now switched off completely and t
 short runs on one watch with its 400 mAh battery, the drain with the screen off fell from about 12 % to about 6 % an hour.
 
 ### Swap your companion with a party member (v1.48)
-Open the team, tap a member, and the left button reads **SWAP** (tap it twice to confirm; with an egg waiting it is
-**BRING BACK** as before). Your companion goes into that member's slot and the member comes out as your companion, **no egg
-and no release needed**. Both keep growing: the one that goes into the team is saved with its exact age, bond and needs
+Open the team, tap a member, and the left button reads **SWAP** (with an egg waiting it is **BRING BACK** as before).
+SWAP asks where: **WITH <your companion>** or **TO THE BOX**; a tap outside the question cancels. WITH: your companion
+goes into that member's slot and the member comes out as your companion, **no egg and no release needed**. TO THE BOX
+opens the box with the member waiting: an empty spot puts it there, a full one trades places. (Opening a member's sheet
+no longer arms anything for the box by itself, so a missed tap can no longer send it there.) Both keep growing: the one that goes into the team is saved with its exact age, bond and needs
 and picks up where it left off the next time you swap it back; it does not age or get hungry while it is in the team. A
 member retired in an earlier version comes out at its level with its needs topped up. A swap ends a Mega Evolution, and
 it is refused while the companion sleeps, is away or is in a ceremony.

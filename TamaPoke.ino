@@ -67,7 +67,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.90-walk4"
+#define FW_VERSION "3.14-funpack.90-walk5"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -330,6 +330,12 @@ uint16_t boxDetail = 0;       // box slot + 1 whose sheet is open
 // because only one sheet can be open at a time and partyDetail/boxDetail
 // already say which.
 bool releaseConfirm = false;
+// SWAP on a team member's sheet asks WHERE: with the creature at home, or into the
+// box. It used to be a two-tap SWAP that also left the slot quietly armed for the
+// box, so a second tap that missed SWAP closed the sheet and landed on the party
+// screen's BOX button underneath -- "swap went to the box". Now one tap asks, and
+// nothing behind the question answers while it is up.
+bool swapChoice = false;
 #define BOX_PER_PAGE 6
 #define BOX_PAGES (BOX_SLOTS / BOX_PER_PAGE)
 // the page row under the box: "<<  <  n/168  >  >>"  (the double ones jump ten pages)
@@ -2348,8 +2354,6 @@ void onSwipeV(int dir) {
 // The detail sheet, shared by the party and the box so the two cannot drift.
 // `fromBox` picks which action the LEFT button offers; the right one is always
 // RELEASE, which is irreversible and therefore always asks first.
-static uint32_t gSwapArmUntil = 0;   // a first tap on SWAP waits for a second
-static bool gSwapArmed() { return (int32_t)(gSwapArmUntil - millis()) > 0; }
 
 // The party sheet's POTION button, where "tap: back" was (a tap anywhere else still backs out).
 // 44 px tall like every primary button; inside the round panel's chord at y 434.
@@ -2420,8 +2424,8 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   // and this one comes out growing. With an egg waiting it brings it back, as before.
   bool swapMode = !fromBox && !pet.isEgg();
   bool leftOk = fromBox ? (party.firstFree() >= 0)
-                        : swapMode ? pet.canSwap() : (pet.isEgg() && !pet.awaitingStarter());
-  const char *leftLbl = fromBox ? T(S_BOX_TAKE) : swapMode ? (gSwapArmed() ? T(S_SWAP_CONFIRM) : T(S_SWAP)) : T(S_REVIVE);
+                        : swapMode ? true : (pet.isEgg() && !pet.awaitingStarter());   // SWAP always asks: TO THE BOX needs nothing
+  const char *leftLbl = fromBox ? T(S_BOX_TAKE) : swapMode ? T(S_SWAP) : T(S_REVIVE);
   gfx->fillRoundRect(PDET_L_X, PDET_BTN_Y, PDET_L_W, PDET_BTN_H, 10,
                      leftOk ? UI_BAR_OK : UI_TRACK_TEXT);
   gfx->drawRoundRect(PDET_L_X, PDET_BTN_Y, PDET_L_W, PDET_BTN_H, 10, UI_INK);
@@ -2464,6 +2468,15 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
 
   // Asked before it happens, because nothing gets this creature back: it is not
   // a farewell, it does not join anything, and there is no undo.
+  if (swapChoice && !fromBox) {
+    char q[40], o1[40];
+    snprintf(q, sizeof(q), T(S_SWAP_ASK_FMT), m.nick[0] ? m.nick : d.name);
+    snprintf(o1, sizeof(o1), T(S_SWAP_WITH_FMT), pet.nick[0] ? pet.nick : DEX_TBL[pet.speciesId].name);
+    const bool can = pet.canSwap();          // asleep, busy or evolving: only the box
+    drawConfirmPanel(q, can ? nullptr : T(S_SWAP_BUSY), nullptr, UI_BAR_WARN,
+                     o1, can ? UI_BAR_OK : UI_TRACK_TEXT, can ? UI_WHITE : 0x8410,
+                     T(S_SWAP_TO_BOX), UI_BG_DAY, UI_INK);
+  }
   if (releaseConfirm) {
     char q[40];
     snprintf(q, sizeof(q), T(S_RELEASE_FMT), m.nick[0] ? m.nick : d.name);
@@ -2587,6 +2600,38 @@ bool monSheetConfirmTap(int16_t x, int16_t y, bool fromBox) {
   return false;
 }
 
+// The SWAP chooser. WITH swaps with the creature at home (Pet::swapWith); TO THE
+// BOX opens the box with this slot waiting, where an empty spot deposits it and a
+// full one exchanges. A tap outside the panel cancels; inside it, off both buttons,
+// nothing happens -- a near miss must not become the other choice.
+void swapChoiceTap(int16_t x, int16_t y) {
+  int c1t, c1b, c2t, c2b;
+  uiConfirmRects(&c1t, &c1b, &c2t, &c2b);
+  const bool onX = x >= CONFIRM_BTN_X && x <= CONFIRM_BTN_X + CONFIRM_BTN_W;
+  if (onX && y >= c1t && y <= c1b) {                    // WITH <the one at home>
+    if (!pet.canSwap()) { sfxPlay(SFX_DENY); return; }
+    int16_t old = pet.speciesId; bool oldShiny = pet.shiny;
+    if (!pet.swapWith(partyDetail - 1)) { sfxPlay(SFX_DENY); return; }
+    gSwapNoPhoto = true;                              // a swap is not an evolution: no photo
+    evoPmd.unload(); evoPmd.load(old, oldShiny);     // the blink shows the one that left
+    swapChoice = false;
+    partyDetail = 0; boxSwapFrom = 0; partyOpen = false;
+    return;
+  }
+  if (onX && y >= c2t && y <= c2b) {                    // TO THE BOX
+    boxSwapFrom = partyDetail;                         // the box's own "pick a spot" mode
+    swapChoice = false;
+    partyDetail = 0;
+    boxOpen = true;
+    boxPage = 0;
+    boxDetail = 0;
+    sfxPlay(SFX_TAP);
+    return;
+  }
+  const bool inPanel = x >= CONFIRM_X && x <= CONFIRM_X + CONFIRM_W && y >= CONFIRM_Y && y <= CONFIRM_Y + CONFIRM_H;
+  if (!inPanel) { swapChoice = false; sfxPlay(SFX_TAP); }   // outside: cancel, back to the sheet
+}
+
 void partyTap(int16_t x, int16_t y) {
   if (boxOpen) { boxTap(x, y); return; }
   // The SHEET IS CHECKED FIRST, and that is not cosmetic ordering. It covers the
@@ -2598,15 +2643,10 @@ void partyTap(int16_t x, int16_t y) {
     // The confirm is modal: while it is up nothing else on the sheet responds,
     // or a miss on YES would fall through to the move rows underneath it.
     if (releaseConfirm) { monSheetConfirmTap(x, y, false); return; }
-    if (monSheetBtn(x, y, true) && !pet.isEgg()) {   // SWAP: a first tap arms it, the second does it
-      if (!pet.canSwap()) { sfxPlay(SFX_DENY); return; }
-      if (!gSwapArmed()) { gSwapArmUntil = millis() + 4000; sfxPlay(SFX_TAP); return; }
-      gSwapArmUntil = 0;
-      int16_t old = pet.speciesId; bool oldShiny = pet.shiny;
-      if (!pet.swapWith(partyDetail - 1)) { sfxPlay(SFX_DENY); return; }
-      gSwapNoPhoto = true;                              // a swap is not an evolution: no photo
-      evoPmd.unload(); evoPmd.load(old, oldShiny);     // the blink shows the one that left
-      partyDetail = 0; boxSwapFrom = 0; partyOpen = false;
+    if (swapChoice) { swapChoiceTap(x, y); return; }   // modal: the sheet behind it does not answer
+    if (monSheetBtn(x, y, true) && !pet.isEgg()) {   // SWAP: ask where -- with the one at home, or the box
+      swapChoice = true;
+      sfxPlay(SFX_TAP);
       return;
     }
     if (monSheetBtn(x, y, true)) {           // BRING BACK
@@ -2644,6 +2684,7 @@ void partyTap(int16_t x, int16_t y) {
     }
     partyDetail = 0;
     releaseConfirm = false;
+    swapChoice = false;
     sfxPlay(SFX_TAP);
     return;
   }
@@ -2684,7 +2725,11 @@ void partyTap(int16_t x, int16_t y) {
       }
       if (party.slots[i].empty()) { boxSwapFrom = i + 1; sfxPlay(SFX_TAP); return; }
       partyDetail = i + 1;
-      boxSwapFrom = i + 1;           // armed, in case the box is opened next
+      swapChoice = false;
+      // NOT armed for the box any more: that is SWAP -> TO THE BOX now. Armed while
+      // an egg is at home only, where the sheet's left button is BRING BACK and
+      // backing out then tapping the slot again is the one way into the box.
+      boxSwapFrom = pet.isEgg() ? i + 1 : 0;
       sfxPlay(SFX_TAP);
       return;
     }
