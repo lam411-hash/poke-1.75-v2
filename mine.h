@@ -11,7 +11,7 @@
 // the header needs neither dex.h nor the Pet.
 
 #define MINE_DIGS_PER_DAY 5
-#define MINE_ENERGY_COST 10
+#define MINE_ENERGY_COST 5
 #define MINE_MIN_ENERGY 10          // too tired below this
 #define SHARDS_PER_STONE 10
 

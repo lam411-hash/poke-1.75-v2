@@ -42,7 +42,7 @@ While **awake**, per minute:
 - 🥊 **Training bag:** trains **STRENGTH** (~4 hits = 1 pt, cap +18/session), tires it.
 - 🫧 **Bath:** clears poops, HYG → 100.
 - 👆 **Pet it:** +5 JOY + bond.
-- 🌙 **Sleep:** rest — ENE **+6/min**, needs drain ~**4× slower** with floors
+- 🌙 **Sleep:** rest — ENE **+6/min**, needs drain much slower (by day, about **6 FOOD, 4 JOY and 4 HYG an hour**, at any care pace) with floors
   (FOOD 30 / JOY 35 / HYG 45). No poops, no slip-ups, can't run away while asleep.
   **Screen off + between midnight and 06:00 puts it to sleep**, and it stays
   asleep until you turn the screen back on -- it wakes when *you* do, not at a
@@ -312,7 +312,7 @@ Natures are not part of this game.
 ### The Mine (v1.50)
 The third page of the map has a new place, **Mine**. Tap the rock until it breaks: a Rock, Steel, Fighting or Fire type
 needs 8 taps, Ground and Ice 10, the rest 14, and a strong Attack saves a few (never under 4). Each rock is one dig: it costs
-**10 energy** and you get **5 digs a day**. A rock gives coins, a rice ball, a seed, a **Mega Stone shard** or, very rarely, a
+**5 energy** and you get **5 digs a day**. A rock gives coins, a rice ball, a seed, a **Mega Stone shard** or, very rarely, a
 **fossil**. **Ten shards make one Mega Stone** (you can keep 3 stones; with 3 stones the shards wait at 9). A fossil is a
 prize for your next egg: the next time you start a new egg it will hatch Omanyte, Kabuto, Aerodactyl, Lileep, Anorith,
 Cranidos, Shieldon, Tirtouga, Archen, Tyrunt or Amaura. Only one fossil waits at a time, and the very first starter pick is
@@ -364,7 +364,7 @@ taps: races run side by side, the jumps, weights and dives go one at a time. Who
 base stats (each event weighs HP, attack, defence and speed its own way), the genes (IVs) and training, the level
 (up to +20 %), the evolution stage (first forms are a little slower, final forms a little faster) and the type
 (water in the pool, electric in the 100 m, ice on the rink, fire in the torch run...), plus 15 % of luck, so the
-strongest does not always win. A dual type takes the average of its two modifiers. Each event costs 15 energy; it
+strongest does not always win. A dual type takes the average of its two modifiers. Each event costs 8 energy; it
 cannot compete asleep, sick, away, an egg, or under 20 energy. Gold pays 25 coins and 10 joy, silver 12 coins,
 bronze 5; the first gold of each day pays 20 coins more. The list shows your best mark per event and your medals;
 five golds earn the **Tournament gold** trophy. Swipe up (or the red X) leaves the Stadium. Each event lasts about ten seconds: a 3-2-1-GO start, the whole track and a cheering crowd in view, and a marker over the leader; a photo finish flashes at the line. In the long jump the athletes run up to the board and land in the sand pit, farther in for a longer jump.
@@ -509,6 +509,12 @@ is never replaced. GIVE BACK drops it again, and random eggs return.
 - Legendaries cannot go, nor branch forms no egg can hold (Bellossom, Slowking...).
 - The parents are copied at drop-off: releasing or moving one afterwards changes
   nothing. A bred egg ignores the region chooser.
+
+### Games tire it less
+A game costs **2 to 6 energy** however good the round (a good one used to cost 20 or more, so playing well emptied the bar in
+four games), a Stadium event 8, a dig in the Mine 5 and a walk in the park 3. Just being awake tires it half as fast as it did.
+A move waiting for your answer is saved, so a restart no longer drops the question. One consequence: a creature left
+awake and ignored now reaches zero on everything, and so can run away, after about 3.5 hours instead of 2.5.
 
 ### Restful nights
 Asleep between 20:00 and 08:00, joy and hygiene do not fall and food only creeps down

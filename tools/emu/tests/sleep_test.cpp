@@ -175,7 +175,7 @@ int main(){
   // --- total neglect while AWAKE still ends badly: the teeth are still there
   {
     Pet p; fresh(p, 9);
-    liveMinutes(p, 9, 170);
+    liveMinutes(p, 9, 270);   // awake, energy falls half as fast as it did
     ck(!p.sleeping, "ignored all day, still awake");
     ck(p.canRunawayNow(), "and genuine neglect still makes it ready to leave");
   }

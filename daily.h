@@ -20,6 +20,10 @@ static inline uint32_t eggHatchMin(bool daily) { return daily ? DAILY_EGG_MIN : 
 // Two days: 20:00 on day 1 and 12:00 on day 2. Three days: 8:00 on day 2 and 8:00 on day 3, so it stays
 // small the whole day it is born.
 #define DAILY_CYCLE_MAX 3
+// A new game starts on 3 days: a creature born in the evening of a 1-day cycle is already at level 50 and owes
+// both evolutions, so it hatched and went straight to its last form. On 3 days it is small for the whole first day.
+// Saves that already chose a length keep it.
+#define DAILY_CYCLE_DEFAULT 3
 static inline uint8_t dailyCycleClamp(uint8_t n) { return n < 1 ? 1 : n > DAILY_CYCLE_MAX ? DAILY_CYCLE_MAX : n; }
 
 static inline uint32_t dailyIndex(uint32_t epoch) { return (epoch - DAILY_START_SECS) / 86400; }

@@ -54,7 +54,7 @@ jobs:
         if: steps.merge.outputs.merged == 'yes'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-dev >/dev/null
-          for t in walking_test i18n_test gymroad_test wild_test coins_test games46_test console_test upgrade_test persist_test; do
+          for t in walking_test potion_test bench_test release_test i18n_test gymroad_test wild_test coins_test games46_test quiet_test console_test upgrade_test persist_test; do
             echo "::group::$t"
             bash tools/emu/tests/run.sh "$t" 2>&1 | tee -a /tmp/tests.log | tail -3
             echo "::endgroup::"
@@ -99,6 +99,10 @@ jobs:
             echo "Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           } > /tmp/issue.md
           cat /tmp/issue.md >> "$GITHUB_STEP_SUMMARY"      # also on the run's own page
+          # The checkout also has the original as a remote, so gh must be told
+          # which repo: left to guess, it tried to post on botero50/TamaPoke,
+          # which has issues off, and the notice never arrived.
+          export GH_REPO="${{ github.repository }}"
           N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number' || true)
           if [ -n "$N" ]; then gh issue comment "$N" --body-file /tmp/issue.md
           else gh issue create --title "$TITLE" --body-file /tmp/issue.md; fi

@@ -23,7 +23,7 @@ const SaveField SAVE_FIELDS[] = {
   { "ivhp", SK_U8 },    { "tatk", SK_U8 },    { "tdef", SK_U8 },
   { "tspe", SK_U8 },
   // moves
-  { "mvs", SK_BYTES },  { "mvlv", SK_U8 },
+  { "mvs", SK_BYTES },  { "mvlv", SK_U8 }, { "mvq", SK_BYTES },
   // flags
   { "bk", SK_BOOL },    { "shy", SK_BOOL },   { "eshy", SK_BOOL },
   { "stpk", SK_BOOL },  { "evop", SK_U8 },    { "slpa", SK_U8 },    { "rtpn", SK_BOOL },
@@ -98,7 +98,7 @@ const SaveField SAVE_FIELDS[] = {
   // settings, so a restored device plays the way it did
   { "lang", SK_U8 },    { "snd", SK_BOOL },   { "vol", SK_U8 },
   { "vol2", SK_U8 },
-  { "bri", SK_U8 }, { "h24", SK_U8 }, { "twk", SK_U8 }, { "dzs", SK_U8 }, { "cpc", SK_U8 }, { "tbst", SK_BYTES }, { "tmg", SK_U16 }, { "tms", SK_U16 }, { "tmb", SK_U16 }, { "tgd", SK_U32 }, { "sos", SK_U8 }, { "bsm", SK_U8 }, { "pxp", SK_BYTES }, { "pxb", SK_BYTES }, { "mgs", SK_U8 }, { "mgd", SK_U8 }, { "mgn", SK_U16 }, { "mgu", SK_U32 }, { "mgx", SK_BYTES }, { "mnd", SK_U32 }, { "mnn", SK_U8 }, { "msh", SK_U8 }, { "mnf", SK_U16 }, { "frt", SK_BYTES },
+  { "bri", SK_U8 }, { "h24", SK_U8 }, { "twk", SK_U8 }, { "dzs", SK_U8 }, { "cpc", SK_U8 }, { "evq", SK_U8 }, { "tbst", SK_BYTES }, { "tmg", SK_U16 }, { "tms", SK_U16 }, { "tmb", SK_U16 }, { "tgd", SK_U32 }, { "sos", SK_U8 }, { "bsm", SK_U8 }, { "pxp", SK_BYTES }, { "pxb", SK_BYTES }, { "mgs", SK_U8 }, { "mgd", SK_U8 }, { "mgn", SK_U16 }, { "mgu", SK_U32 }, { "mgx", SK_BYTES }, { "mnd", SK_U32 }, { "mnn", SK_U8 }, { "msh", SK_U8 }, { "mnf", SK_U16 }, { "frt", SK_BYTES },
   // one-a-day mode
   { "ddn", SK_STR }, { "ddm", SK_STR },     // the boot-screen dedication
   { "gmod", SK_U8 }, { "dlen", SK_U8 }, { "dday", SK_U32 }, { "devo", SK_U8 }, { "lvlb", SK_U16 },
@@ -309,12 +309,44 @@ uint16_t saveImportEntries(const uint8_t *in, size_t n) {
   return need > 0xFFFF ? 0xFFFF : (uint16_t)need;
 }
 
+// How many entries a restore ADDS on top of what the board already holds. A key that is already there is
+// rewritten in place (the new item is written, the old one is marked erased and its space comes back when the page is
+// tidied: that is what the page NVS keeps back is for), so only the growth costs room. Counting every key as new
+// refused a restore over a board with the same save on it, which is the normal case after a reinstall.
+static uint16_t importGrowth(const uint8_t *in, size_t n) {
+  Preferences p;
+  p.begin("tamapoke", true);
+  uint32_t need = 8;                       // the cut flag and a little slack
+  size_t at = SAVE_HDR;
+  while (at + 4 <= n - 2) {
+    uint8_t klen = in[at];
+    size_t vat = at + 1 + klen;
+    uint8_t kind = in[vat];
+    uint16_t vlen = (uint16_t)in[vat + 1] | ((uint16_t)in[vat + 2] << 8);
+    char key[16] = {0};
+    memcpy(key, in + at + 1, klen < 15 ? klen : 15);
+    at = vat + 3 + vlen;
+    if (isBoxKey(key)) continue;
+    const bool wide = kind == SK_BYTES || kind == SK_STR;
+    const uint32_t want = wide ? 2 + (vlen + 31) / 32 : 1;
+    uint32_t have = 0;
+    if (p.isKey(key)) {
+      if (kind == SK_BYTES) have = 2 + (p.getBytesLength(key) + 31) / 32;
+      else if (kind == SK_STR) { char tmp[64] = {0}; p.getString(key, tmp, sizeof(tmp)); have = 2 + (strlen(tmp) + 31) / 32; }
+      else have = 1;
+    }
+    if (want > have) need += want - have;
+  }
+  p.end();
+  return need > 0xFFFF ? 0xFFFF : (uint16_t)need;
+}
+
 bool saveImport(const uint8_t *in, size_t n, bool *noSpace, int32_t room) {
   if (noSpace) *noSpace = false;
   if (!blobValid(in, n)) return false;
   // Room first: what a full area drops, it drops without a word. Keys being
   // replaced free their old entries only after the new ones are written.
-  if (room >= 0 && saveImportEntries(in, n) > room) {
+  if (room >= 0 && importGrowth(in, n) > room) {
     if (noSpace) *noSpace = true;
     return false;
   }

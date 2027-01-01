@@ -21,7 +21,7 @@ int main() {
   Pet pet; pet.begin();
   pet.dbgHatchAs(1, false);                       // BULBASAUR: two evolutions
   pet.setClock(at(0, 10));
-  pet.setGameMode(1);
+  pet.setGameMode(1); pet.setDailyCycle(1);        // the original rhythm; a new game now starts on 3 days
   ck(!pet.dailyStep() && pet.speciesId == 1, "turning it on keeps today's companion");
   ck(!pet.canFarewellNow() && !pet.canRunawayNow(), "no farewell button and no running away");
   pet.setClock(at(0, 13, 59)); pet.dailyStep();
@@ -101,13 +101,18 @@ int main() {
   ck(dailyLevelFloor(dailyCycleSecs(1) - 1, 1) == dailyLevelFloor(dailyCycleSecs(2) - 1, 2) &&
      dailyLevelFloor(dailyCycleSecs(2) - 1, 2) == dailyLevelFloor(dailyCycleSecs(3) - 1, 3), "every cycle ends at the same level");
   ck(dailyLevelFloor(86400UL, 2) < dailyLevelFloor(86400UL, 1), "a longer cycle grows slower by the clock");
+  // the report: a creature that starts late in a 1-day cycle (17 h in) is level 51 and already owes an evolution,
+  // which is what the default of 3 days avoids -- there nothing is owed and the level stays low the whole first day
+  ck(dailyLevelFloor(17 * 3600UL, 1) > 50 && dailyEvosDue(17 * 3600UL, 1) >= 1, "1 day: 17 hours in it is level 50+ and owes an evolution");
+  ck(dailyLevelFloor(86399UL, 3) < 26 && dailyEvosDue(86399UL, 3) == 0, "3 days: the whole first day it is small and owes nothing");
   ck(dailyCycleClamp(0) == 1 && dailyCycleClamp(9) == 3 && dailyCycleClamp(2) == 2, "the cycle is clamped to 1..3");
 
+  { Preferences wipe; wipe.begin("tamapoke", false); wipe.clear(); wipe.end(); }   // a brand new game, to see its default
   Pet c; c.begin();
   c.setGameMode(0); c.dbgHatchAs(1, false); c.ceremony = CER_NONE; c.endedKind = CER_NONE;
   c.setClock(at(30, 10));
   c.setGameMode(1);
-  ck(c.dailyCycle == 1, "one day is the default");
+  ck(c.dailyCycle == DAILY_CYCLE_DEFAULT && DAILY_CYCLE_DEFAULT == 3, "three days is the default for a new game");
   c.setDailyCycle(9); ck(c.dailyCycle == 3, "nine becomes three");
   c.setDailyCycle(0); ck(c.dailyCycle == 1, "zero becomes one");
   c.setDailyCycle(2);

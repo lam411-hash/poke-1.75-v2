@@ -181,9 +181,10 @@ uint32_t imuDroppedCount() { return 0; }
 // --- audio (silent) ---
 void audioBegin() {}
 uint8_t g_emuLastSfx = 255; int g_emuSfxCount = 0;
-void sfxPlay(uint8_t id) { g_emuLastSfx = id; g_emuSfxCount++; }
+bool g_emuQuiet = false; int g_emuHeard = 0;   // cues asked for while not quiet: the ones a real board would sound
+void sfxPlay(uint8_t id) { g_emuLastSfx = id; g_emuSfxCount++; if (!g_emuQuiet) g_emuHeard++; }
 __attribute__((weak)) bool cryHas(int16_t d) { return (d >= 1 && d <= 251) || (d >= 1000 && d < 1008); }   // Kanto and Johto only, like cries.h; weak: the emulator links the real cry.cpp
-void audioSetQuiet(bool) {}
+void audioSetQuiet(bool on) { g_emuQuiet = on; }
 // remembers the last request so tests can see which creature was asked to cry
 int16_t g_emuLastCry = 0; int g_emuCryCount = 0;
 void audioCry(int16_t dex) { g_emuLastCry = dex; g_emuCryCount++; }

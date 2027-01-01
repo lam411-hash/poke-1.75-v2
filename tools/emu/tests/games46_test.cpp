@@ -364,6 +364,7 @@ static void gameTests() {
   pet.secretRun = 0; aboutSecretUntil = 0;
   clockTap(233, 256); pumpMs(10);
   ck(pet.secretRun == 0, "a lone tap is nothing");
+  { void onSwipe(int); settingsPage = SET_PAGE_ABOUT; onSwipe(-1); ck(settingsPage == 0, "About is the last settings page: the next swipe wraps to the first"); }
   clockOpen = false;
 
   // Settings > Walking: each row cycles its own setting, and only its own (rows at 112 + 42i, 38 high)
@@ -1051,7 +1052,7 @@ static void mineSceneTests() {
   for (int k = 0; k < need - 1; k++) click(233, 250);
   ck(pet.mineDigsLeft() == before && pet.energy == 80 && mineHits == need - 1, "taps crack the rock but the dig is not spent yet");
   click(233, 250);
-  ck(pet.mineDigsLeft() == before - 1 && pet.energy <= 70 && mineHits == 0, "the last tap breaks it: one dig, ten energy");
+  ck(pet.mineDigsLeft() == before - 1 && pet.energy == 75 && mineHits == 0, "the last tap breaks it: one dig, five energy");
   pumpMs(900);
   click(233, 400 + 0);   // BACK
   ck(placeScene == 0, "BACK leaves the mine");

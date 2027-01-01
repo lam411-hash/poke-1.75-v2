@@ -1299,6 +1299,7 @@ int main(int argc, char **argv) {
   // Phase 40: quiet nights, decided by the clock and the last touch.
   {
     extern uint32_t lastTouchAt; bool soundQuietNow(uint32_t);
+    extern uint8_t gIdleQuiet; gIdleQuiet = 0;   // the night window on its own first
     const uint32_t D = 20000UL * 86400UL, T = 5000000;
     lastTouchAt = T - 2 * 60000;
     pet.setClock(D + 21 * 3600);
@@ -1317,6 +1318,16 @@ int main(int argc, char **argv) {
     if (lastTouchAt < T - 60000 && lastTouchAt == T - 2 * 60000) { printf("FAIL: a real tap did not count as a touch\n"); return 1; }
     printf("PASS: a real tap counts as the touch\n");
     pet.setClock(D + 12 * 3600);
+    // quiet when idle (on by default): by day nothing sounds by itself either, on the main screen
+    gIdleQuiet = 1; lastTouchAt = T - 2 * 60000;
+    if (!soundQuietNow(T)) { printf("FAIL: not quiet at noon with quiet-when-idle on\n"); return 1; }
+    printf("PASS: by day it is quiet when idle\n");
+    lastTouchAt = T - 1000;
+    if (soundQuietNow(T)) { printf("FAIL: a touch by day stayed silent\n"); return 1; }
+    printf("PASS: a touch by day still sounds\n");
+    lastTouchAt = T - 2 * 60000; gIdleQuiet = 0;
+    if (soundQuietNow(T)) { printf("FAIL: quiet by day with the switch off\n"); return 1; }
+    printf("PASS: with the switch off the day sounds as before\n");
   }
   return 0;
 }

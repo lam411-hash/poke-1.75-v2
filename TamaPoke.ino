@@ -67,7 +67,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.90"
+#define FW_VERSION "3.14-funpack.97-walk6"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -355,10 +355,11 @@ int clockY = 2026, clockMo = 1, clockD = 1;   // the date being edited
 bool clockDateMode = false;                    // the time page is showing the date
 bool clockDateEdited = false;                  // a date button was pressed: OK applies the date too
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_DESK, SET_CLASS, SET_WALK, SET_ABOUT,
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_DESK, SET_CLASS, SET_WALK,
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
-       SET_CHARGE,    // watch: the charge current (100..1000 mA); the ball keeps the chip's own value
+       SET_CHARGE,    // watch: the charge current (100..500 mA); the ball keeps the chip's own value
 #endif
+       SET_ABOUT,     // always the last page
        SET_PAGES };
 // The page numbers tests need, by name: pages are added upstream and here, so a
 // literal number in a test goes stale (and collided once in a merge).
@@ -386,6 +387,7 @@ uint8_t gStandbyClock = 1;
 // (<= 3 lines joined with '|', <= 62 chars), printable ASCII only. Saved under "ddn" / "ddm".
 char gDedName[21] = "";
 char gDedMsg[63] = "";
+uint8_t gIdleQuiet = 1;      // 1 = nothing sounds by itself, day or night, unless touched in the last minute (saved under "iqt")
 uint8_t gTapWake = 1;        // 0 = with the screen off, only the PWR button wakes it (saved under "twk")
 uint8_t gTempF = 0;            // 1 = the weather in Fahrenheit, not Celsius (saved under "tmf")
 uint8_t gClock24 = 0;         // 1 = show the time as 13:05, not 1:05 PM (saved under "h24")
@@ -1059,6 +1061,8 @@ bool swallowGesture = false; // el toque que despierta no acciona nada
 bool sliderDrag = false;     // this touch began on the volume slider
 uint32_t holdStart = 0;     // pulsacion larga sobre el bicho
 uint32_t confirmUntil = 0;  // dialogo "soltar?" activo hasta este millis
+#define EVO_ASK_RETRY_MS 1800000UL   // 30 min until it asks again after "keep"
+uint32_t evoAskAt = 0;       // the earliest moment the evolve question may come up again
 uint8_t choiceKind = 0;     // dialogo de decision: 0 ninguno, 1 evolucion, 2 despedida
 uint32_t choiceUntil = 0;   // se cierra solo a este millis
 int16_t tX0, tY0, tXl, tYl; // gesto en curso (inicio y ultima posicion)
@@ -1140,7 +1144,13 @@ void drawSplash() {
 // one, everything sounds; otherwise nothing does. Music is never held back.
 #define SOUND_TOUCH_MS 60000UL
 bool soundQuietNow(uint32_t now) {
-  return pet.quietHours() && msSince(now, lastTouchAt) > SOUND_TOUCH_MS;
+  if (msSince(now, lastTouchAt) <= SOUND_TOUCH_MS) return false;
+  if (pet.quietHours()) return true;
+  if (!gIdleQuiet) return false;
+  // By day with "quiet when idle" on: a game or a battle is in use without a touch (the tilt games), the rest is not.
+  // A menu left open or a move waiting to be learnt must not let the warnings through.
+  const uint8_t s = uiCurrentScreen();
+  return s != SCR_GAME && s != SCR_BATTLE && s != SCR_WIN && s != SCR_PICK && s != SCR_LAN;
 }
 
 // ---------- surviving a power cut (phase 39) ----------
@@ -1234,6 +1244,7 @@ void setup() {
     gClock24 = bp.getUChar("h24", 0) ? 1 : 0;
     gTempF = bp.getUChar("tmf", 0) ? 1 : 0;
     gTapWake = bp.getUChar("twk", 1) ? 1 : 0;
+    gIdleQuiet = bp.getUChar("iqt", 1) ? 1 : 0;
     gScreenOffSaver = bp.getUChar("sos", 1) ? 1 : 0;
     gScreenTimeout = bp.getUChar("sto", gScreenTimeout); if (gScreenTimeout >= STO_COUNT) gScreenTimeout = 0;
     gStandbyClock = bp.getUChar("sbc", gStandbyClock) ? 1 : 0;
@@ -1275,7 +1286,8 @@ void setup() {
   rtcBegin();
   batBegin();
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
-  if (chargeSavedToMa(gChargeSet)) batSetChargeMa(chargeSavedToMa(gChargeSet));   // only when the owner chose one
+  if (crashed && gChargeSet) { gChargeSet = 0; saveScreenOffSaver(); }   // a crash or brownout: drop the high setting
+  batSetChargeMa(chargeBootMa(gChargeSet, crashed));   // always set: the PMU keeps its last value through an erase
 #endif
   pwrSetup();
   imuBegin();
@@ -1374,10 +1386,16 @@ void loop() {
   // No evolve button: a Pokemon simply grows up when its time comes, on the main
   // screen with the screen on, so the player sees the change. canEvolveNow is
   // false while asleep, so it happens on waking.
+  // With "Ask me" (Settings > Mode) it asks instead, and asks again after EVO_ASK_RETRY_MS if the answer was keep
+  // or nobody answered, so a stray tap on "keep" cannot hold a creature back for good.
   if (pet.canEvolveNow() && !screenOff && !choiceKind && !confirmUntil && !gameOpen &&
       uiCurrentScreen() == SCR_MAIN && !pet.evolving()) {
-    int16_t old = pet.speciesId; pet.evolve(); evoPmd.load(old, pet.shiny);
-    audioCry(pet.speciesId);
+    if (pet.evoAsk) {
+      if (timeUp(now, evoAskAt)) { choiceKind = 4; choiceUntil = now + 20000; evoAskAt = now + EVO_ASK_RETRY_MS; sfxPlay(SFX_HEART); }
+    } else {
+      int16_t old = pet.speciesId; pet.evolve(); evoPmd.load(old, pet.shiny);
+      audioCry(pet.speciesId);
+    }
   }
   // gloomy warning when the creature is about to run away from neglect
   static bool wasRunReady = false;
@@ -3156,6 +3174,11 @@ void onTap(int16_t x, int16_t y) {
     if (choiceKind == 3) {          // retirement on request
       if (b1) pet.startRetire();
       // b2 is simply "no": nothing to decline, the row is always there
+    } else if (choiceKind == 4) {          // evolve or keep: keep just waits for the retry time
+      if (b1 && pet.canEvolveNow()) {
+        int16_t old = pet.speciesId; pet.evolve(); evoPmd.load(old, pet.shiny);
+        audioCry(pet.speciesId);
+      }
     } else if (choiceKind == 2) {          // farewell
       if (b1) pet.startFarewell();
       else if (b2) pet.declineFarewell();
@@ -6097,7 +6120,8 @@ void applyClock() {
   const uint32_t day = clockDateEdited ? daysFromCivil(clockY, clockMo, clockD) : base / 86400;
   uint32_t e = day * 86400 + (uint32_t)clockH * 3600 + (uint32_t)clockM * 60;
   rtcSetEpoch(e);
-  pet.setClock(e);
+  if (clockDateEdited) pet.setDate(e);
+  else pet.setClock(e);
   clockOpen = false;
 }
 
@@ -6379,6 +6403,11 @@ void renderClock() {
     snprintf(vl, sizeof(vl), T(S_VOL_FMT), v);
     uiTextFit(UIF_SMALL, VOLS_BAR_X + VOLS_BAR_W / 2, VOL_ROW_Y + 20, vl, v ? UI_INK : UI_TRACK_TEXT, 1, VOLS_BAR_W);
     drawSlider(v, 0, 100);
+    // quiet when idle: ON = nothing beeps by itself (hunger warnings and the like) unless it was touched a minute ago
+    gfx->fillRoundRect(CX - 110, 286, 220, 30, 15, gIdleQuiet ? UI_BAR_OK : UI_WHITE);
+    gfx->drawRoundRect(CX - 110, 286, 220, 30, 15, UI_INK);
+    char iql[48]; snprintf(iql, sizeof(iql), "%s: %s", T(S_IDLE_QUIET), T(gIdleQuiet ? S_SND_ON : S_SND_OFF));
+    uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, 286, 30), iql, gIdleQuiet ? UI_BG_DAY : UI_INK, 1, 206);
   } else if (settingsPage == SET_BRIGHT) {
     settingsTitle(T(S_SET_BRIGHT));
     for (int i = 0; i < 2; i++) {
@@ -6499,6 +6528,7 @@ void saveScreenOffSaver() {
   bp.putUChar("dsk", gDesk ? 1 : 0);
   bp.putUChar("trn", gTurn);
   bp.putUChar("chg", gChargeSet);
+  bp.putUChar("iqt", gIdleQuiet);
   bp.end();
 }
 
@@ -6570,6 +6600,12 @@ void clockTap(int16_t x, int16_t y) {
       }
     }
   } else if (settingsPage == SET_VOLUME) {
+    if (y >= 280 && y <= 322 && x >= CX - 115 && x <= CX + 115) {   // the quiet-when-idle pill
+      gIdleQuiet = gIdleQuiet ? 0 : 1;
+      saveScreenOffSaver();
+      sfxPlay(SFX_TAP);
+      return;
+    }
     if (y >= SND_SW_Y && y < SND_SW_Y + SND_SW_H && x >= SND_SW_X && x < SND_SW_X + SND_SW_W) {
       audioSetEnabled(!audioEnabled());
       if (audioEnabled()) sfxPlay(SFX_TAP);    // confirma al encender
@@ -10251,6 +10287,9 @@ void drawChoiceDialog() {
     // banked at all, which is the half a player would not otherwise discover
     // until the party screen came up empty.
     if (!pet.retireIsFree()) { sub1 = T(S_RETIRE_COST); sub2 = T(S_RETIRE_GONE); }
+  } else if (choiceKind == 4) {   // evolve or keep
+    q = T(S_EVO_Q); o1 = T(S_EVO_TAP); o2 = T(S_EVO_KEEP);
+    c1 = UI_BAR_OK; t1 = UI_WHITE; c2 = UI_TRACK_TEXT; t2 = UI_WHITE;
   } else {                // farewell
     q = T(S_FAR_Q); o1 = T(S_FAR_GO); o2 = T(S_FAR_STAY);
     c1 = UI_BAR_WARN; t1 = UI_INK; c2 = UI_BAR_OK; t2 = UI_WHITE;
@@ -14974,6 +15013,8 @@ static_assert(RGN_ROW_Y((REGION_ALL + 1) / 2) + 14 <= 320, "the region switches 
 
 #define MODE_ROW_Y 108
 #define MODE_ROW_H 60
+#define EVO_ROW_Y 278
+#define EVO_ROW_H 34
 // 0 = Classic (a Pokemon never changes by itself), 1..3 = One a day with that many days each
 static uint8_t modeChoice() { return pet.daily() ? pet.dailyCycle : 0; }
 static const char *modeChoiceName(char *b, size_t n, uint8_t c) {
@@ -15002,9 +15043,20 @@ void renderModePage() {
     if (c == 1) uiText(UIF_TINY, CX, 268, "8:00  -  14:00  -  20:00", UI_TRACK_TEXT, 1);
     else uiTextFit(UIF_TINY, CX, 268, T(c == 2 ? S_MODE_EVOS_TWO : S_MODE_EVOS_LONG), UI_TRACK_TEXT, 1, 320);
   }
+  gfx->fillRoundRect(PAR_ROW_X, EVO_ROW_Y, PAR_ROW_W, EVO_ROW_H, 14, UI_WHITE);   // evolution: by itself or asking first
+  gfx->drawRoundRect(PAR_ROW_X, EVO_ROW_Y, PAR_ROW_W, EVO_ROW_H, 14, UI_INK);
+  uiTextFit(UIF_SMALL, PAR_ROW_X + 16, EVO_ROW_Y + 24, T(S_EVO_MODE), UI_INK, 0, 140);
+  uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, EVO_ROW_Y + 26, T(pet.evoAsk ? S_EVO_ASKME : S_EVO_AUTO), pet.evoAsk ? UI_BAR_OK : UI_TRACK_TEXT, 2);
 }
 
 void modePageTap(int16_t x, int16_t y) {
+  if (x >= PAR_ROW_X && x <= PAR_ROW_X + PAR_ROW_W && y >= EVO_ROW_Y && y <= EVO_ROW_Y + EVO_ROW_H) {
+    pet.evoAsk = pet.evoAsk ? 0 : 1;
+    pet.saveNow();
+    evoAskAt = 0;                       // switching it on asks at once if something is ready
+    sfxPlay(SFX_TAP);
+    return;
+  }
   if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W || y < MODE_ROW_Y || y > MODE_ROW_Y + MODE_ROW_H) return;
   const uint8_t next = (uint8_t)((modeChoice() + 1) % (DAILY_CYCLE_MAX + 1));
   if (next == 0) pet.setGameMode(0);
@@ -15097,7 +15149,7 @@ void deskPageTap(int16_t x, int16_t y) {
 }
 
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
-// The charge current page: one row that steps 100 ... 1000 mA, and the warning that goes with it.
+// The charge current page: one row that steps 100 ... 500 mA, and the warning that goes with it.
 void renderChargePage() {
   settingsTitle(T(S_CHG_TITLE));
   const int y = PAR_ROW_Y(0);
@@ -16098,6 +16150,7 @@ void alarmTick() {
     pet.bedReminded();
     wakeScreenForAlarm(now);
     lastTouchAt = now;                   // asked for by a parent: it sounds at night
+    audioSetQuiet(gClassMode);           // the loop set the quiet before this second's tick: lift it now or the cue is lost
     sfxPlay(SFX_HEART);
     talkMsg = S_BED_REMINDER;
     talkUntil = now + 8000;

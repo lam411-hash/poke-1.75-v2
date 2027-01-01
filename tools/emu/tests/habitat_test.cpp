@@ -86,6 +86,14 @@ int main() {
   ck(!saveImport(blob.data(), n, &full, 3) && full, "with no room it refuses and says so");
   full = true;
   ck(saveImport(blob.data(), n, &full, 4000) && !full, "with room it restores");
+  // Over a board that already holds the same save only the growth costs room: after a reinstall a restore is
+  // refused for no reason if every key is counted as new.
+  ck(saveImportEntries(blob.data(), n) > 100, "the whole backup is a lot of entries");
+  full = true;
+  ck(saveImport(blob.data(), n, &full, 20) && !full, "over the same save a small room is enough");
+  { Preferences c; c.begin("tamapoke", false); c.clear(); c.end(); }
+  full = false;
+  ck(!saveImport(blob.data(), n, &full, 20) && full, "but on an empty board the same room is not");
 
   printf(bad ? "FAILURES\n" : "ALL OK\n");
   return bad ? 1 : 0;

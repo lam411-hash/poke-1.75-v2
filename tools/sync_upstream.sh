@@ -24,7 +24,7 @@ cd "$(dirname "$0")/.."
 UPSTREAM_URL="${UPSTREAM_URL:-https://github.com/botero50/TamaPoke}"
 UPSTREAM_BRANCH="${UPSTREAM_BRANCH:-funpack}"
 ME="lam411-hash/poke-1.75-v2"
-SUFFIX="-walk"
+SUFFIX="-walk"   # plus this repo's own release number (walk6...), kept from before the merge
 
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
 git fetch -q upstream "$UPSTREAM_BRANCH"
@@ -36,6 +36,8 @@ if git merge-base --is-ancestor "$U" HEAD; then
 fi
 BASE="$(git merge-base HEAD "$U")"
 START="$(git rev-parse HEAD)"
+MY_SUFFIX="$(sed -n 's/^#define FW_VERSION ".*\(-walk[0-9]*\)".*/\1/p' TamaPoke.ino | head -1)"
+[ -n "$MY_SUFFIX" ] || MY_SUFFIX="$SUFFIX"
 echo "upstream has $(git rev-list --count HEAD.."$U") new commit(s):"
 git log --oneline HEAD.."$U" | head -20
 
@@ -82,7 +84,7 @@ git rm -q --ignore-unmatch .github/workflows/pages.yml 2>/dev/null || true
 python3 tools/walk_strings.py
 python3 tools/gen_cjk.py >/dev/null
 UP_FW="$(fw_of TamaPoke.ino)"
-NEW_FW="${UP_FW%$SUFFIX}$SUFFIX"
+NEW_FW="${UP_FW%%-walk*}$MY_SUFFIX"
 sed -i "s/^#define FW_VERSION \".*\"/#define FW_VERSION \"$NEW_FW\"/" TamaPoke.ino
 BADGE_VER="v$(echo "$NEW_FW" | sed 's/-/--/g')"
 sed -i -E "s#(img.shields.io/badge/firmware-)[^)]*-8A2BE2#\1${BADGE_VER}-8A2BE2#" README.md

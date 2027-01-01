@@ -56,11 +56,12 @@ void Pet::begin() {
   memset(dexReg, 0, sizeof(dexReg));
   memset(dexShinyReg, 0, sizeof(dexShinyReg));
   for (int i = 0; i < REGION_COUNT; i++) eggByRegion[i] = 0;
-  gameMode = 0; dailyCycle = 1; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
+  gameMode = 0; dailyCycle = DAILY_CYCLE_DEFAULT; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
     gameMode = GAME_MODE_DEFAULT;        // a new game starts in One a day, every day;
     prefs.putUChar("gmod", gameMode);    // a save that already chose keeps its choice
+    prefs.putUChar("dlen", dailyCycle);
     newEgg();
   } else {
     load();
@@ -140,6 +141,23 @@ void Pet::setClock(uint32_t nowEpoch, bool trusted) {
   if (nowEpoch) save();  // persists already: a power cut does not lose the reference
 }
 
+// The date set by hand is a correction, not time gone by. Every day mark and every wait moves by the same whole days,
+// so a 2 to 7 day companion does not leave at once, nothing stays at work for a year, a Mega lasts what it had left, streaks and today's limits are
+// as they were. Only what belongs to the calendar itself stays: the seasonal gift, the festivals and the week's quest.
+void Pet::setDate(uint32_t nowEpoch) {
+  const int32_t days = lastSeenEpoch && nowEpoch ? (int32_t)(nowEpoch / 86400) - (int32_t)(lastSeenEpoch / 86400) : 0;
+  if (days) {
+    uint32_t *const DAYS[] = { &lastCareDay, &ticketDay, &coinDay, &missionKindDay, &bedtimeDay, &parkDay, &centerDay, &capDay,
+      &shellDay, &castleDay, &bookDay, &songDay, &jobDay, &tripDay, &shakeDay, &mailDay, &wishDay, &bornDay, &bdayDay, &eggDay, &questStepDay,
+      &teethDay, &studyDay, &tourGoldDay, &fishDay, &mineDay, &alarmDay, &bedRemDay, &choreDay, &piggyDay, &gymLastWinDay,
+      &dailyDay, &stepDay, &stepHistDay, &wildFreeDay };
+    for (uint32_t *d : DAYS) if (*d) *d = (int64_t)*d + days > 0 ? *d + days : 1;
+    uint32_t *const TIMES[] = { &jobUntil, &plantEpoch, &wishUntil, &wishNextAt, &lastCareEpoch, &nursery.since, &megaUntil };
+    for (uint32_t *t : TIMES) if (*t) *t = (int64_t)*t + (int64_t)days * 86400 > 0 ? *t + days * 86400 : 1;
+  }
+  setClock(nowEpoch, true);
+}
+
 void Pet::syncClock(uint32_t nowEpoch) {
   uint32_t seen = prefs.getUInt("seen", 0);
   lastSeenEpoch = nowEpoch;
@@ -171,16 +189,12 @@ void Pet::syncClock(uint32_t nowEpoch) {
         if (ageMinutes % REST_FOOD_EVERY == 0) fullness = dropTo(fullness, 1, REST_FOOD_FLOOR);
         continue;
       }
-      if (ageMinutes % 2 == 0) {
-        fullness = dropTo(fullness, 1, 30);
-        joy = dropTo(joy, 1, 35);
-      }
-      if (ageMinutes % 3 == 0) hygiene = dropTo(hygiene, 1, 45);
+      napNeeds();
       continue;
     }
     if (careDue()) {                         // the care pace slows the awake needs here too
       fullness = dropTo(fullness, 2, 15);
-      energy = dropTo(energy, 1, 15);
+      if (tireDue()) energy = dropTo(energy, 1, 15);
       hygiene = dropTo(hygiene, 1, 15);
       joy = dropTo(joy, 1, 15);
     }
@@ -196,6 +210,12 @@ void Pet::syncClock(uint32_t nowEpoch) {
   }
   Serial.printf("offline: %u min applied (lv.%u)\n", mins, level());
   save();
+}
+
+void Pet::napNeeds() {
+  if (ageMinutes % NAP_FOOD_EVERY == 0) fullness = dropTo(fullness, 1, 30);
+  if (ageMinutes % NAP_JOY_EVERY == 0) joy = dropTo(joy, 1, 35);
+  if (ageMinutes % NAP_HYG_EVERY == 0) hygiene = dropTo(hygiene, 1, 45);
 }
 
 void Pet::update(uint32_t nowMs) {
@@ -268,11 +288,7 @@ void Pet::tick() {
     if (isRestHour()) {                        // a night's rest: the bars hold
       if (ageMinutes % REST_FOOD_EVERY == 0) fullness = dropTo(fullness, 1, REST_FOOD_FLOOR);
     } else {
-      if (ageMinutes % 2 == 0) {               // a daytime nap: ~4x slower than awake
-        fullness = dropTo(fullness, 1, 30);
-        joy = dropTo(joy, 1, 35);
-      }
-      if (ageMinutes % 3 == 0) hygiene = dropTo(hygiene, 1, 45);
+      napNeeds();                              // asleep by day: much slower than awake
     }
     defTick(true);  // resting is also wellbeing: it counts toward DEF
     checkMedals();  // can still cross a level by age while asleep
@@ -287,12 +303,12 @@ void Pet::tick() {
   const bool careNow = careDue();
   if (careNow) {
     fullness = clamp100(fullness - 2);
-    energy = clamp100(energy - 1);
+    if (tireDue()) energy = clamp100(energy - 1);
     if (fullness > 40 && poops < 3 && random(100) < 15) poops++;
 
     hygiene = clamp100(hygiene - 1 - POOP_DRAIN_PER_PILE * poops);
     // overweight makes it lazy: energy falls twice as fast
-    if (weight > 50) energy = clamp100(energy - 1);
+    if (weight > 50 && tireDue()) energy = clamp100(energy - 1);
   }
   if (weight > 0 && ageMinutes % 3 == 0) weight--;
 
@@ -361,7 +377,7 @@ void Pet::reviveFrom(const PartyMon &m) {
   // its banked level expressed as an age, so level() needs no special case
   ageMinutes = (uint32_t)(m.level ? m.level - 1 : 0) * MINUTES_PER_LEVEL;
   lastLearnLevel = level();     // do not replay every gate it already passed
-  learnQCount = 0;
+  learnQCount = 0; memset(learnQueue, 0, sizeof(learnQueue));
   medals = m.medals;
   careMistakes = 0;
   mistakeCooldown = 0;
@@ -1520,7 +1536,7 @@ void Pet::hatch() {
   // Start empty: checkLearnGates() fills the level-1 moves. Seeding from TMs
   // instead would hand a newborn FIRE BLAST, which no level 1 creature knows.
   for (int i = 0; i < MOVE_SLOTS; i++) moves[i] = 0;
-  learnQCount = 0;
+  learnQCount = 0; memset(learnQueue, 0, sizeof(learnQueue));
   lastLearnLevel = 0;
   checkLearnGates();
   checkMedals();     // in case it is born already in final form (legendary)
@@ -1640,7 +1656,7 @@ uint8_t Pet::playResult(uint8_t score) {
   trDef = v > trMaxDef() ? trMaxDef() : (uint8_t)v;
   gain = trDef - before;
   joy = clamp100(joy + 5 + (score > 15 ? 30 : score * 2));
-  energy = dropTo(energy, 10 + score / 2, 5);
+  energy = dropTo(energy, playTire(10 + score / 2), 5);
   fullness = dropTo(fullness, 5, 5);
   int burn = (int)weight - score * 2;  // exercise burns weight
   weight = burn > 0 ? burn : 0;
@@ -1689,7 +1705,7 @@ uint8_t Pet::trainSpeed(uint16_t hits) {
   uint8_t v = trSpe + gain;
   trSpe = v > trMaxSpe() ? trMaxSpe() : v;   // the IV sets the ceiling
   gain = trSpe - before;
-  energy = dropTo(energy, 10, 5);
+  energy = dropTo(energy, playTire(10), 5);
   fullness = dropTo(fullness, 4, 5);
   int burn = (int)weight - hits / 2;
   weight = burn > 0 ? burn : 0;
@@ -1715,7 +1731,7 @@ uint8_t Pet::trainStrength(uint16_t hits) {
   uint8_t v = trAtk + gain;
   trAtk = v > trMaxAtk() ? trMaxAtk() : v;  // the IV sets the ceiling
   gain = trAtk - before;            // what actually went up (it may hit the cap)
-  energy = dropTo(energy, 12, 5);   // tires
+  energy = dropTo(energy, playTire(12), 5);   // tires
   fullness = dropTo(fullness, 5, 5);
   int burn = (int)weight - hits / 3;  // also burns weight
   weight = burn > 0 ? burn : 0;
@@ -1806,7 +1822,7 @@ uint8_t Pet::applyMiniResult(uint8_t game, uint8_t score) {
     *tr = (uint8_t)min<uint16_t>((uint16_t)before + want, cap);   // the IV sets the ceiling
     statGain = *tr - before;
   }
-  energy = dropTo(energy, r.eneBase + score / r.eneDiv, 5);
+  energy = dropTo(energy, playTire(r.eneBase + score / r.eneDiv), 5);
   if (r.foodDiv) {
     uint8_t food = score / r.foodDiv;
     fullness = clamp100((int)fullness + (food > r.foodCap ? r.foodCap : food));
@@ -3592,7 +3608,7 @@ void Pet::play() {
   if (ceremony != CER_NONE) return;
   if (isEgg() || sleeping) return;
   joy = clamp100(joy + 25);
-  energy = clamp100(energy - 10);
+  energy = clamp100(energy - playTire(10));
   fullness = clamp100(fullness - 5);
   heartUntil = millis() + HEART_MS;
   addBond(2);
@@ -3752,6 +3768,7 @@ void Pet::save() {
   prefs.putUChar("tspe", trSpe);
   prefs.putBytes("mvs", moves, sizeof(moves));
   prefs.putUChar("mvlv", lastLearnLevel);
+  prefs.putBytes("mvq", learnQueue, sizeof(learnQueue));   // popLearn() keeps the tail zeroed
   prefs.putUChar("avtr", avatar);
   prefs.putUChar("reg", region);
   prefs.putBytes("badgX", badgesX, sizeof(badgesX));
@@ -3898,6 +3915,7 @@ void Pet::save() {
   prefs.putUShort("fndB", findStepBank);
   prefs.putUInt("fndD", findDay);
   prefs.putUChar("fndN", findsToday);
+  prefs.putUChar("evq", evoAsk);
   prefs.putUChar("pgam", parentGames);
   prefs.putUChar("gmtd", gamesToday);
   prefs.putUChar("advR", advRoute);
@@ -4102,7 +4120,16 @@ void Pet::load() {
     relearnFromLevel();
     lastLearnLevel = level();
   }
-  learnQCount = 0;      // rebuilt from lastLearnLevel by the next tick
+  // The moves still waiting for an answer. "mvlv" already counts their levels as handled, so without
+  // this a restart dropped the question for good.
+  {
+    uint8_t q[sizeof(learnQueue)] = { 0 };
+    loadBlob(prefs, "mvq", q, sizeof(q));
+    memset(learnQueue, 0, sizeof(learnQueue));
+    learnQCount = 0;
+    for (uint8_t i = 0; i < sizeof(q) && !isEgg(); i++)
+      if (q[i] && q[i] < MOVE_COUNT && !knowsMove(q[i])) learnQueue[learnQCount++] = q[i];
+  }
   checkLearnGates();
   // Fun Pack
   memset(miniHi, 0, sizeof(miniHi));
@@ -4209,6 +4236,7 @@ void Pet::load() {
   dozeStart = prefs.getUChar("dzs", 21);
   if (dozeStart != 0 && (dozeStart < 21 || dozeStart > 23)) dozeStart = 21;
   carePace = prefs.getUChar("cpc", CARE_PACE_DEFAULT);
+  evoAsk = prefs.getUChar("evq", 0) ? 1 : 0;
   if (carePace > 2) carePace = CARE_PACE_DEFAULT;
   // Settings > Walking: absent in an older save or backup, so it plays as it always did
   gymPreset = prefs.getUChar("gymP", STEPS_NORMAL);

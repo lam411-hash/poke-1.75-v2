@@ -18,7 +18,7 @@ enum : uint8_t {
   EV_COUNT
 };
 
-#define TOUR_ENERGY_COST 15     // each event tires it
+#define TOUR_ENERGY_COST 8     // each event tires it
 #define TOUR_MIN_ENERGY 20      // under this it is too tired to compete
 
 struct Athlete {

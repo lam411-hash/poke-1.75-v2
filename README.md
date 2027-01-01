@@ -1,9 +1,9 @@
 # TamaPoke -- Fun Pack
 
-[![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
+[![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://lam411-hash.github.io/poke-1.75-v2/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.90-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.97--walk6-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -61,7 +61,7 @@ and installed straight from your browser.
 
 ### Steps
 1. **Print the case** from [MakerWorld](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi).
-2. **Install the firmware**: open the **[web installer](https://botero50.github.io/TamaPoke/web/)** in Chrome or Edge on a computer, plug the board in and press **Install TamaPoke**. No Arduino and no drivers.
+2. **Install the firmware**: open the **[web installer](https://lam411-hash.github.io/poke-1.75-v2/web/)** in Chrome or Edge on a computer, plug the board in and press **Install TamaPoke**. No Arduino and no drivers.
 3. **Load the sprites** onto the microSD from the same page (Kanto is enough to start), then restart. The page
    downloads them from [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab) on your own computer and converts
    them for the board, so it needs internet and takes a few minutes per region; this repo does not host them.
@@ -70,9 +70,9 @@ and installed straight from your browser.
 
 ## 🔄 Updating
 
-On the [installer page](https://botero50.github.io/TamaPoke/web/), press **💾 Back up, then install**, then **Install now** with
+On the [installer page](https://lam411-hash.github.io/poke-1.75-v2/web/), press **💾 Back up, then install**, then **Install now** with
 **"Erase device" unticked**. Your pet, coins and everything it owns carry over. Release notes are on the
-[Releases page](https://github.com/botero50/TamaPoke/releases).
+[Releases page](https://github.com/lam411-hash/poke-1.75-v2/releases).
 
 ## ✨ What the Fun Pack adds
 
@@ -80,7 +80,7 @@ Built on crenberries428's 3.14, all in 8 languages:
 
 - **37 minigames** in six categories: Strength, Speed, Defence, Brain, Fun and Arcade. They get harder as the score climbs.
 - **Every Pokemon arrives in its own habitat** (the free "Default background", 36 painted places: savanna, sea, deep sea, river, lake, sky, cave, volcano, snow and more), plus 10 painted spooky sceneries and 2 Christmas ones (fireworks, a tree with twinkling lights) in the shop. The seven biome landscapes (meadow, beach, forest, volcano, mountain, snow, graveyard) are painted pictures too, with their own moving effects (petals, leaves, fireflies, embers, snow, dust, birds) and dimmed at night; without the pack the drawn scenery stays. The creature walks over the whole ground, sideways and in depth, and gets smaller as it goes towards the horizon. Load "Backgrounds" on the SD card from the web installer.
-- **They just grow up**: no evolve button, a Pokemon evolves by itself when its time comes. A new game starts in One a day, a new egg every day (Settings can change it).
+- **They just grow up**: no evolve button, a Pokemon evolves by itself when its time comes. A new game starts in One a day with a new egg every 3 days (Settings > Mode can change it to every day or every 2 days).
 - **Regions**: Settings has a switch per region, to choose which ones eggs, trips and visitors come from.
 - **Care with real moods**: food (buy a meal right from the food menu), three levels of clean (a quick shower, a sponge game, a bubble bath), **a broom for the poop**, brushing teeth, medicine, colds, stomachaches, boredom and wishes.
 - **Restful nights**: asleep, its needs hold, so nobody wakes up to a starving pet.
@@ -101,10 +101,13 @@ Built on crenberries428's 3.14, all in 8 languages:
 - **Family features**: a homework timer, a math quiz, chores, a piggy bank, an alarm, a diary, and parent limits for bedtime and games.
 - **Events**: birthdays, Easter, summer, Halloween, winter, weekly story quests and daily mail.
 - **Arcade night**: tickets from the games, a prize counter with exclusive prizes, weekly records and bronze/silver/gold badges.
-- **Charge current (watch)**: a Settings page that steps the charger from 100 up to 1000 mA in steps of 100 (1000 mA is the most the charger chip can do; the stock watch battery is 400 mAh, so pick one that suits yours). Until you pick one the chip keeps its own default, 200 mA. Never choose more mA than your battery's mAh: faster charging warms the battery.
+- **Charge current (watch)**: a Settings page that steps the charger from 100 up to 500 mA in steps of 100. 500 mA is the top on purpose: the charger chip can do more, but a higher current can brown the board out on a USB port that cannot feed it, and the chip keeps what it was told even through an erase. The stock watch battery is 400 mAh, so pick one that suits yours. Until you pick one the watch charges at 200 mA, the chip default, and it goes back to that after any crash or brownout. Never choose more mA than your battery's mAh: faster charging warms the battery.
 - **Desk mode (on by default)**: Settings > Desk. A TamaPoke that stays plugged in and untouched for 90 seconds shows the standby clock, as always. To keep the pet in view instead, switch *Standby clock* off in Settings: from 6:00 to 20:00 it stays in view with no buttons, on a gentler screen that moves a few pixels every minute so nothing burns in; a touch brings the buttons back. Nothing pops up by itself and a move to learn waits, so it does not distract a class. Nobody has to walk: a game counts as 500 steps, a meal or brushed teeth as 150 and a bath as 300, up to 10,000 a day, so they move the gyms, the routes and the step missions on like real steps. Switch desk mode off on the same page.
 - **Turn screen**: the same Desk page turns the picture 0, 90, 180 or 270 degrees for a stand that needs the cable on another side. Touch and the tilt games turn with it. The watch is not square, so it only turns upside down.
 - **Class mode**: Settings > Class, for a device that children share. No sound at all (not even the alarm, which still shows), and the settings and letting a pet go are locked behind four digits the teacher picks. The same four turn it off; the code is never part of a backup. Forgot it? The installer has an **Unlock class mode** button (or type `CLASS OFF` on the serial console).
+- **Playing tires it less**: a game costs 2 to 6 energy however good the round, a Stadium event 8, a dig 5, a park walk 3, and being awake tires it half as fast. Asleep by day, food, joy and hygiene go down slowly (about 6, 4 and 4 points an hour) at any care pace. A move waiting for an answer is saved across a restart.
+- **Evolution: Automatic or Ask me**: Settings > Mode. Automatic (the default) is how it always was: a creature evolves by itself when its time comes. With Ask me it waits and shows "Evolve? / Keep form" instead; keep asks again half an hour later, so one stray tap cannot hold a creature back for good. Eevee still picks its branch as before.
+- **Quiet when idle (on by default)**: Settings > Volume. Nothing beeps by itself (hunger warnings and the like), day or night, unless you touched it in the last minute; a game or battle in use is not affected, and the alarm and the bedtime reminder still ring. Switch it off to get the daytime warnings back. Between 21:00 and 07:00 it was already silent this way.
 - **Every game cheers it up**: playing any game, even badly, fills the joy ring a little, and a better round fills it more; the Stadium gives joy for silver and bronze too, not only gold.
 
 ## Screens
